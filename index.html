@@ -1139,8 +1139,95 @@
             <li><strong>Issue discovery:</strong> <code>list_issues</code> and <code>read_issue</code> show open bug reports (symptom descriptions, never hidden grading tests).</li>
             <li><strong>Isolated code editing:</strong> Each agent gets its own Git worktree (created lazily in RAM under <code>/dev/shm</code> only when the agent first edits a file, so 1,000 idle or reading agents do not exhaust disk space).</li>
             <li><strong>Pull Requests (PRs) &amp; Two-Stage CI:</strong> When an agent calls <code>open_pr</code>, the harness runs <strong>Stage-1 Base CI</strong> (the repository&rsquo;s existing test suite on the PR&rsquo;s branch to check for regressions). If Stage-1 passes and peer review approves (<code>R = 1</code> distinct non-author review in swarm modes), <strong>Stage-2 Integration CI</strong> rebases onto the current <code>main</code> branch and merges &mdash; or rejects the PR with a merge conflict if another agent already edited the same lines.</li>
-            <li><strong>Communication board:</strong> Agents can post to shared channels (<code>#general</code> or split module channels) or message a lead coordinator in orchestrator mode. Every agent has a bounded inbox window of <code>B = 1,500</code> tokens per turn; unread messages past that budget spill over.</li>
+            <li><strong>Communication board &amp; memory budgets:</strong> Agents can post to shared channels (<code>#general</code> or split module channels) or message a lead coordinator in orchestrator mode. Note two distinct budgets in <code>runtime.py:L60&ndash;63</code>: each agent has a <strong><code>20,000</code>-token LLM conversation context window</strong> (with lossless compaction keeping the last 8 turns plus an external state ledger), and a separate <strong><code>1,500</code>-token per-turn unread chat inbox budget</strong> (<code>inbox_budget_tokens</code>). Messages past 1,500 tokens stay queued for the next turn and only expire if unread past 90 virtual seconds or 64 queued messages.</li>
           </ul>
+
+          <h3>1.1 The Three Coordination Architectures (Who Can Do What?)</h3>
+          <p>
+            Before looking at numbers, you need to know the exact rules of the three team structures we
+            compare across the paper (defined in <code>src/swarmscope/prompts.py</code> and
+            <code>runtime.py:L307&ndash;312, L1126</code>):
+          </p>
+        </div>
+
+        <!-- INLINE SVG DIAGRAM: THREE COORDINATION ARCHITECTURES -->
+        <figure class="fig-card">
+          <div class="fig-top">
+            <span>Diagram 1b &middot; The Three Swarm Architectures Side by Side</span>
+            <span class="badge badge-real">Codebase: prompts.py &amp; runtime.py:L1126</span>
+          </div>
+          <div class="fig-media">
+            <svg viewBox="0 0 820 270" width="820" height="270" role="img" aria-label="Comparison of Solo, Decentralized Peer Review, and Single-Lead Orchestrator architectures showing code write permissions, messaging topology, and review permissions">
+              <!-- Col 1: Solo -->
+              <rect x="12" y="12" width="248" height="246" rx="10" fill="#FAF9F6" stroke="#D1CDC2" stroke-width="1.5"/>
+              <text x="136" y="36" text-anchor="middle" font-size="13.5" font-weight="700" fill="#18181B">1. Solo (N = 1)</text>
+              <circle cx="136" cy="96" r="26" fill="#FFFFFF" stroke="#52525B" stroke-width="2"/>
+              <text x="136" y="100" text-anchor="middle" font-size="12.5" font-weight="700" fill="#18181B">Agent 0</text>
+              <text x="28" y="152" font-size="12" font-weight="700" fill="#18181B">Code edits:</text>
+              <text x="104" y="152" font-size="12" fill="#3F3F46">Full read + write</text>
+              <text x="28" y="174" font-size="12" font-weight="700" fill="#18181B">Chat:</text>
+              <text x="104" y="174" font-size="12" fill="#3F3F46">None (Bu = 0)</text>
+              <text x="28" y="196" font-size="12" font-weight="700" fill="#18181B">Reviews:</text>
+              <text x="104" y="196" font-size="12" fill="#3F3F46">R = 0 (auto-merge)</text>
+              <text x="28" y="224" font-size="12" fill="#63636E">Baseline &amp; Best-of-K</text>
+              <text x="28" y="241" font-size="12" fill="#63636E">independent comparator.</text>
+
+              <!-- Col 2: Decentralized Peers -->
+              <rect x="280" y="12" width="256" height="246" rx="10" fill="#F0FDFA" stroke="#5EEAD4" stroke-width="1.5"/>
+              <text x="408" y="36" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F766E">2. Decentralized Peers</text>
+              <!-- Peer mesh -->
+              <line x1="354" y1="80" x2="462" y2="80" stroke="#0F766E" stroke-width="1.5"/>
+              <line x1="354" y1="80" x2="408" y2="122" stroke="#0F766E" stroke-width="1.5"/>
+              <line x1="462" y1="80" x2="408" y2="122" stroke="#0F766E" stroke-width="1.5"/>
+              <circle cx="354" cy="80" r="18" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+              <text x="354" y="84" text-anchor="middle" font-size="12" font-weight="700" fill="#0F766E">P1</text>
+              <circle cx="462" cy="80" r="18" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+              <text x="462" y="84" text-anchor="middle" font-size="12" font-weight="700" fill="#0F766E">P2</text>
+              <circle cx="408" cy="122" r="18" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+              <text x="408" y="126" text-anchor="middle" font-size="12" font-weight="700" fill="#0F766E">P3..N</text>
+              <text x="296" y="158" font-size="12" font-weight="700" fill="#18181B">Code edits:</text>
+              <text x="372" y="158" font-size="12" fill="#3F3F46">All N agents write</text>
+              <text x="296" y="179" font-size="12" font-weight="700" fill="#18181B">Chat:</text>
+              <text x="372" y="179" font-size="12" fill="#3F3F46">#general / split / DM</text>
+              <text x="296" y="200" font-size="12" font-weight="700" fill="#18181B">Reviews:</text>
+              <text x="372" y="200" font-size="12" fill="#0F766E" font-weight="600">Any non-author peer</text>
+              <text x="296" y="226" font-size="12" fill="#3F3F46">Review capacity scales w/ N,</text>
+              <text x="296" y="243" font-size="12" fill="#3F3F46">but peers can collide (Co).</text>
+
+              <!-- Col 3: Single-Lead Orchestrator -->
+              <rect x="556" y="12" width="252" height="246" rx="10" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.5"/>
+              <text x="682" y="36" text-anchor="middle" font-size="13.5" font-weight="700" fill="#B45309">3. Lead Orchestrator</text>
+              <!-- Hub and spoke -->
+              <line x1="682" y1="74" x2="616" y2="122" stroke="#B45309" stroke-width="1.5"/>
+              <line x1="682" y1="74" x2="682" y2="122" stroke="#B45309" stroke-width="1.5"/>
+              <line x1="682" y1="74" x2="748" y2="122" stroke="#B45309" stroke-width="1.5"/>
+              <rect x="642" y="54" width="80" height="30" rx="6" fill="#FEF3C7" stroke="#B45309" stroke-width="2"/>
+              <text x="682" y="73" text-anchor="middle" font-size="12" font-weight="700" fill="#92400E">orch-0</text>
+              <circle cx="616" cy="122" r="16" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
+              <text x="616" y="126" text-anchor="middle" font-size="12" font-weight="600" fill="#18181B">W1</text>
+              <circle cx="682" cy="122" r="16" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
+              <text x="682" y="126" text-anchor="middle" font-size="12" font-weight="600" fill="#18181B">W2</text>
+              <circle cx="748" cy="122" r="16" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
+              <text x="748" y="126" text-anchor="middle" font-size="12" font-weight="600" fill="#18181B">W..N</text>
+              <text x="572" y="158" font-size="12" font-weight="700" fill="#18181B">orch-0:</text>
+              <text x="634" y="158" font-size="12" fill="#3F3F46">Read-only + assigns</text>
+              <text x="572" y="179" font-size="12" font-weight="700" fill="#18181B">Workers:</text>
+              <text x="634" y="179" font-size="12" fill="#3F3F46">Edit + PR (no review)</text>
+              <text x="572" y="200" font-size="12" font-weight="700" fill="#18181B">Reviews:</text>
+              <text x="634" y="200" font-size="12" fill="#B91C1C" font-weight="600">ONLY orch-0 reviews!</text>
+              <text x="572" y="226" font-size="12" fill="#3F3F46">Great at N=8; dual hub wall</text>
+              <text x="572" y="243" font-size="12" fill="#3F3F46">(inbox + review) at N=32.</text>
+            </svg>
+          </div>
+          <figcaption>
+            <strong>Exact permissions make the tradeoff obvious.</strong> In Decentralized mode, every
+            agent can code <em>and</em> review peers&rsquo; PRs. In Single-Lead Orchestrator mode,
+            <code>orch-0</code> cleanly assigns disjoint files at small <code>N = 8</code>, but becomes
+            both the sole message hub and the sole PR reviewer at <code>N = 32</code>.
+          </figcaption>
+        </figure>
+
+        <div class="prose-col">
         </div>
 
         <!-- Inline SVG Diagram #1: PR Lifecycle -->
@@ -1331,16 +1418,26 @@
         <div class="prose-col">
 
           <div class="callout caveat">
-            <div class="callout-title">Empirical Equivalence Check (Check A &middot; Real Wall-Clock vs. Virtual DES)</div>
+            <div class="callout-title">Empirical Equivalence Check (Check A) &amp; Honest Simulation Limits</div>
             <p>
-              Did this virtual clock distort swarm behavior? Across <strong>8 paired episodes (16 runs
-              total)</strong> comparing true concurrent wall-clock API execution against CMB virtual-async
-              DES on the same benchmark, active contention <code>Co</code> matched within
+              <strong>What is real vs. simulated:</strong> Every LLM reasoning turn is a real live model
+              call (<code>Qwen3-Coder-30B-A3B</code> on 8&times;A100 vLLM or <code>claude-haiku-5-5</code>
+              API), every patch is a real Git commit/rebase, and every test check runs real
+              <code>pytest</code>. Only the <em>arrival timestamps</em> of turns and CI responses are
+              scheduled by the CMB discrete-event clock &mdash; a standard methodology in networking and
+              distributed-systems research [8].
+            </p>
+            <p style="margin-top:8px;">
+              <strong>Check A validation:</strong> Across <strong>8 paired episodes (16 runs)</strong>
+              comparing true concurrent wall-clock API execution against CMB virtual-async DES on
+              <code>LedgerFlow</code>, active contention <code>Co</code> matched within
               <strong>1.2%</strong> (<code>1.922</code> wall vs. <code>1.898</code> DES) and verification
               balance <code>V</code> matched within <strong>1.7%</strong> (<code>0.878</code> vs.
-              <code>0.863</code>). Smaller-sample absolute counts (<code>n_solved</code>,
-              <code>merge_rate</code>) showed expected stochastic run-to-run variance (~19&ndash;25%),
-              confirmed in Figure 7(c) below.
+              <code>0.863</code>). <strong>Honest caveats:</strong> (1) Check A was verified at small
+              scale (<code>N &le; 16</code>), not at <code>N = 1,000</code>; and (2) our virtual CI
+              delivery lag is fixed at <code>ci_sim_latency_s = 4.0s</code> across packages even though
+              real test suites range from <code>2.0s</code> (<code>pydash</code>) to <code>33.6s</code>
+              (<code>powertools</code>).
             </p>
           </div>
         </div>
@@ -1363,15 +1460,101 @@
           <p>
             Standard coding benchmarks like SWE-bench test <em>one</em> bug per repository checkout.
             If you drop 32 or 1,000 agents onto a single-bug checkout, there is only one lane of work
-            to do &mdash; agents can only duplicate each other or chat. To study genuine multi-agent
-            scaling, we need <strong>multi-bug codebases</strong> where dozens or hundreds of real bugs
-            coexist in the same Git tree, spanning the full spectrum from tightly coupled monoliths to
-            broad modular monorepos, with strict hidden grading tests so agents cannot game scores.
+            to do &mdash; agents can only duplicate each other or chat. Recently,
+            <strong>SWE-sweep</strong> (<a href="https://swesweep.com" target="_blank" rel="noopener">swesweep.com</a>,
+            Meta Superintelligence Labs et al. [11]) introduced multi-bug real repositories (100 repos,
+            4,068 bugs) where agents must autonomously discover and repair many concurrent bugs without
+            any hints &mdash; a setting so hard that even the #1 frontier model
+            (<code>Astra 6.2 max</code>) resolves only <strong>12.9%</strong> and
+            <code>Opus 5.5</code> resolves <strong>3.6%</strong>.
           </p>
 
           <p>
-            SwarmScope therefore organizes its evaluation into a <strong>four-tier benchmark pyramid</strong>
-            moving from tightly controlled lab codebases all the way to an external production trace:
+            To avoid alphabet-soup confusion across our experiments, here is the <strong>plain-English
+            identity</strong> of every repository we used &mdash; separating <strong>real open-source
+            GitHub libraries</strong> from our single <strong>synthetic diagnostic library</strong>
+            (<code>LedgerFlow</code>):
+          </p>
+        </div>
+
+        <!-- PLAIN-ENGLISH REPO IDENTITY GUIDE -->
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Repository Name</th>
+                <th>Real or Synthetic?</th>
+                <th>What It Actually Is &amp; Upstream Source</th>
+                <th>Why We Included It</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>peewee</strong></td>
+                <td><span class="badge badge-real">Real OSS</span></td>
+                <td>Famous lightweight Python SQL ORM (<a href="https://github.com/coleifer/peewee" target="_blank" rel="noopener">coleifer/peewee</a>, ~11k stars). Most logic lives in one giant <code>peewee.py</code> file.</td>
+                <td>Tests a <strong>tight real monolith</strong> (<code>M* = 1.80</code>) where agents naturally collide.</td>
+              </tr>
+              <tr>
+                <td><strong>pydash</strong></td>
+                <td><span class="badge badge-real">Real OSS</span></td>
+                <td>Python port of JavaScript&rsquo;s Lodash utility library (<a href="https://github.com/dgilland/pydash" target="_blank" rel="noopener">dgilland/pydash</a>).</td>
+                <td>Tests a <strong>medium hub-and-spoke repo</strong> (<code>M* = 4.18</code>) with super-fast 2s CI.</td>
+              </tr>
+              <tr>
+                <td><strong>petl</strong></td>
+                <td><span class="badge badge-real">Real OSS</span></td>
+                <td>Python ETL data-table library (<a href="https://github.com/petl-developers/petl" target="_blank" rel="noopener">petl-developers/petl</a>) split across ~25 separate transform modules.</td>
+                <td>Tests a <strong>highly modular real repo</strong> (<code>M* = 19.57</code>) where swarms should scale cleanly.</td>
+              </tr>
+              <tr>
+                <td><strong>powertools</strong> &amp; <strong>ha_washdata</strong></td>
+                <td><span class="badge badge-real">Real OSS</span></td>
+                <td>AWS Lambda Python toolkit (<a href="https://github.com/aws-powertools/powertools-lambda-python" target="_blank" rel="noopener">aws-powertools</a>) &amp; Home Assistant appliance-cycle integration (<code>ha_washdata</code>).</td>
+                <td>Combined with <code>petl</code>, <code>pydash</code>, and <code>peewee</code> to build our 127-bug <strong><code>Monorepo-Active5</code></strong> for <code>N = 1,000</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>mistune_v3</strong></td>
+                <td><span class="badge badge-real">Real OSS</span></td>
+                <td>Popular BSD-licensed Python Markdown parser (<a href="https://github.com/lepture/mistune" target="_blank" rel="noopener">lepture/mistune</a>, pinned commit <code>45e4de61</code>).</td>
+                <td>Early controlled-topology suite: 8 bugs per pack arranged into exact <code>M* = 8.00 / 2.91 / 1.88</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>LedgerFlow</strong></td>
+                <td><span class="badge badge-warn">Synthetic Lab</span></td>
+                <td>Small custom 8-file Python accounting/cache library built in-house for Program A (<code>v2.4</code>).</td>
+                <td>Fast controlled diagnostic for our 11-controller ablation &amp; Check A wall-vs-DES equivalence (appendix / sanity check, <em>not</em> a headline real-world repo).</td>
+              </tr>
+              <tr>
+                <td><strong>PyBot</strong></td>
+                <td><span class="badge badge-real">External Trace</span></td>
+                <td>Real-world autonomous bot repository trace outside our simulator (203 active hours, 15,704 PRs).</td>
+                <td>External validity test: checks if <code>(Co, Bu, V)</code> predict stalls on bots we never built.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="prose-col">
+          <div class="callout caveat">
+            <div class="callout-title">Honest Comparison Against Official SWE-sweep (<code>swesweep.com</code>)</div>
+            <p>
+              Our Tier 2 and Tier 3 repositories come from QA-accepted SWE-Sweep-format archives with
+              unmodified production code and hidden <code>pytest</code> suites. <strong>However, notice
+              one crucial difference from official <code>swesweep.com</code>:</strong> official SWE-sweep
+              runs strictly with <strong>zero bug descriptions</strong> (our <em>Mode A:
+              <code>open_sweep</code></em>), where even frontier models solve only 1%&ndash;13%. Our
+              main swarm scaling sweeps run in <strong><em>Mode B: <code>issue_tracker</code></em></strong>
+              (giving agents realistic paginated GitHub-style behavioral issue cards without solution
+              paths), because a swarm that solves 0 bugs even at <code>N = 1</code> cannot reveal
+              multi-agent coordination curves. In the paper, we must always distinguish <em>Multi-Issue
+              Backlog Mode (Mode B)</em> cleanly from zero-hint <em>Open Sweep (Mode A)</em>.
+            </p>
+          </div>
+
+          <p>
+            Together, these repositories organize into four progressive tiers &mdash; moving from fast
+            controlled lab diagnostics up to a 127-bug monorepo and an external production trace:
           </p>
         </div>
 
@@ -2568,7 +2751,10 @@
             <ul>
               <li><strong>The Laminar Tax (<code>petl N = 32</code>):</strong> When a swarm is <em>already</em> running cleanly in the laminar regime (<code>Co = 1.02</code>, <code>m = 1.00</code>, <code>70.0%</code> solved), activating closed-loop control imposes a tax! Our early global review-nudge dropped solves to <code>30.0%</code> (a review stampede); replacing it with <code>k = 2</code> quorum recovered +16.7 pp to <code>46.7%</code>, still below uncontrolled <code>70.0%</code>. <em>Takeaway:</em> keep controllers dormant when <code>Co &approx; 1</code> and <code>V &approx; 1</code>.</li>
               <li><strong>Model Competence Floor &amp; Single-Seed Macro Runs:</strong> All <code>N = 128 &rarr; 1,000</code> monorepo runs used <code>Qwen3-Coder-30B-A3B</code> on <code>1</code> seed (<code>s101</code>). Because a 30B model solves only ~1&ndash;2% of frontier SWE bugs even solo, our macro solve gains (<code>0 &rarr; 2 / 127</code>) prove deadlock elimination and scaling mechanics rather than frontier accuracy. Also note that at <code>N = 1,000</code>, <code>TCP-v3</code> pushes <code>Bu</code> up to <code>0.332</code> (vs. <code>0.157</code>) as agents exchange review messages.</li>
-              <li><strong>Transparent Accounting &amp; Minor Logging Quirks:</strong> Our <code>559</code> clean episodes exclude <code>15</code> extra traces on disk (1 tainted calibration run, 6 quarantined pre-fix <code>v3</code> runs including a cross-day <code>pydash</code> date-test bug fixed in <code>v3.0.23</code>, and 8 smoke/partial <code>v2.4</code> traces). In raw SQLite logs, multi-tool turns record only <code>last_tool</code> in the <code>turns</code> table, and summary JSON <code>wall_time_s</code> includes final blind test grading while SQLite metadata excludes it.</li>
+              <li><strong>Transparent Accounting, Inbox-Budget Confounder &amp; Logging Quirks:</strong>
+                (1) <em>Is <code>inbox_budget_tokens = 1,500</code> a confounder for the <code>N = 32</code> orchestrator collapse?</em> Partially, yes &mdash; and we should be upfront about it! Note first that <code>1,500</code> tokens is <strong>not</strong> the agent&rsquo;s total LLM context window (which is <code>max_history_tokens = 20,000</code> tokens with lossless compaction); it is the per-turn unread chat display cap (messages past 1,500 tokens stay queued until the next turn or expire after 90s). At <code>N = 32</code>, <code>orch-0</code> hits <em>both</em> a genuine architectural bottleneck (being the sole reviewer and sole task assigner taking 1 turn at a time for 31 workers) <em>and</em> inbox deferral once <code>Bu<sub>orch</sub> &gt; 1.0</code>. Running a sensitivity ablation raising <code>inbox_budget_tokens</code> to <code>15,000</code> / <code>&infin;</code> is the cleanest way to separate those two effects for reviewers.
+                (2) Our <code>559</code> clean episodes exclude <code>15</code> extra traces on disk (1 tainted calibration run, 6 quarantined pre-fix <code>v3</code> runs including a cross-day <code>pydash</code> date-test bug fixed in <code>v3.0.23</code>, and 8 smoke/partial <code>v2.4</code> traces). In raw SQLite logs, multi-tool turns record only <code>last_tool</code> in the <code>turns</code> table, and summary JSON <code>wall_time_s</code> includes final blind test grading while SQLite metadata excludes it.
+              </li>
             </ul>
           </div>
         </div>
@@ -2693,6 +2879,10 @@
             <li>
               <span class="bib-num">[10]</span>
               <span><strong>Jacobson, V. (1988).</strong> <em>Congestion Avoidance and Control.</em> ACM SIGCOMM Computer Communication Review, 18(4), 314&ndash;329. <a href="https://doi.org/10.1145/52324.52356" target="_blank" rel="noopener">doi.org/10.1145/52324.52356</a></span>
+            </li>
+            <li>
+              <span class="bib-num">[11]</span>
+              <span><strong>Lieret, K., Ma, J. J., Press, O., Yang, J. et al. / Meta Superintelligence Labs (2026).</strong> <em>SWE-sweep: How many bugs can LMs find &amp; fix in large codebases?</em> <a href="https://swesweep.com" target="_blank" rel="noopener">swesweep.com</a></span>
             </li>
           </ol>
 
