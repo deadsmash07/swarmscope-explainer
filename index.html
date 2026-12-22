@@ -990,12 +990,13 @@
       </a>
       <nav class="topbar-nav" aria-label="Quick navigation">
         <a href="#setup">1. Mechanics</a>
-        <a href="#parallelism">2. Ceiling M*</a>
-        <a href="#vitals">3. Co, Bu, V</a>
-        <a href="#failures">4. Failures</a>
-        <a href="#control">5. 2&times;2 Control</a>
-        <a href="#landscape">6. Industry Map</a>
-        <a href="#bib">7. References</a>
+        <a href="#datasets">2. Datasets</a>
+        <a href="#parallelism">3. Ceiling M*</a>
+        <a href="#vitals">4. Co, Bu, V</a>
+        <a href="#failures">5. Failures</a>
+        <a href="#control">6. 2&times;2 Control</a>
+        <a href="#landscape">7. Industry Map</a>
+        <a href="#bib">8. References</a>
       </nav>
     </div>
   </header>
@@ -1007,12 +1008,13 @@
       <ul class="toc-list" id="toc-links">
         <li><a href="#hook">0. Why Swarms Stall</a></li>
         <li><a href="#setup">1. Inside a Coding Swarm</a></li>
-        <li><a href="#parallelism">2. Parallelism Ceiling M*</a></li>
-        <li><a href="#vitals">3. The Three Vital Signs</a></li>
-        <li><a href="#failures">4. Three Scaling Failures</a></li>
-        <li><a href="#control">5. Phase I &times; Phase II Control</a></li>
-        <li><a href="#landscape">6. 2025&ndash;2026 Industry Map</a></li>
-        <li><a href="#takeaways">7. Takeaways &amp; Citations</a></li>
+        <li><a href="#datasets">2. Understanding the Datasets</a></li>
+        <li><a href="#parallelism">3. Parallelism Ceiling M*</a></li>
+        <li><a href="#vitals">4. The Three Vital Signs</a></li>
+        <li><a href="#failures">5. Three Scaling Failures</a></li>
+        <li><a href="#control">6. Phase I &times; Phase II Control</a></li>
+        <li><a href="#landscape">7. 2025&ndash;2026 Industry Map</a></li>
+        <li><a href="#takeaways">8. Takeaways &amp; Citations</a></li>
       </ul>
       <div class="toc-meta">
         <strong>Empirical Corpus</strong><br />
@@ -1034,8 +1036,8 @@
           real logged traces across seven codebases.
         </p>
         <div class="meta-strip">
-          <span class="meta-pill">~18 min read</span>
-          <span class="meta-pill">3 Interactive Labs</span>
+          <span class="meta-pill">~22 min read</span>
+          <span class="meta-pill">4 Interactive Labs</span>
           <span class="meta-pill">7 Empirical Figures</span>
           <span class="meta-pill">Repo HEAD <code>99da702</code></span>
         </div>
@@ -1082,15 +1084,16 @@
             <p>
               We will build the entire <strong>SwarmScope</strong> framework from the ground up with no
               skipped steps. First, we look inside a live coding swarm and explain how we simulate up to
-              1,000 agents causally without lookahead. Second, we derive a repository&rsquo;s natural
-              parallelism ceiling (<code>M*</code>) using an interactive 4&times;4 matrix. Third, we
-              unpack our three minimal state variables &mdash; <strong>Contention (<code>Co</code>)</strong>,
-              <strong>Bureaucracy (<code>Bu</code>)</strong>, and <strong>Verification Balance
-              (<code>V</code>)</strong> &mdash; with toy worked examples before real logged runs. Fourth,
-              we examine the three scaling failures they expose from <code>N = 1</code> to
-              <code>N = 1,000</code>, test our two-phase rescue (<code>--shuffle-backlog</code> &times;
-              <code>TCP-Swarm v3</code>), and map everything honestly onto 2025&ndash;2026 industry swarm
-              findings.
+              1,000 agents causally without lookahead. Second, we open up the <strong>datasets</strong>
+              themselves &mdash; how our four benchmark tiers were curated, what an actual task looks
+              like, what stays hidden from agents, and how quality and anti-cheat gates work. Third, we
+              derive a repository&rsquo;s natural parallelism ceiling (<code>M*</code>) using an
+              interactive 4&times;4 matrix. Fourth, we unpack our three minimal state variables &mdash;
+              <strong>Contention (<code>Co</code>)</strong>, <strong>Bureaucracy (<code>Bu</code>)</strong>,
+              and <strong>Verification Balance (<code>V</code>)</strong> &mdash; with toy worked examples
+              before real logged runs. Finally, we examine the three scaling failures they expose from
+              <code>N = 1</code> to <code>N = 1,000</code>, test our two-phase rescue, and map everything
+              honestly onto 2025&ndash;2026 industry swarm reports.
             </p>
           </div>
         </div>
@@ -1344,10 +1347,303 @@
       </section>
 
       <!-- ===================================================================
-           SECTION 2: ARCHITECTURAL PARALLELISM CEILING M* AND HERDING M_OBS
+           SECTION 2: UNDERSTANDING THE DATASETS & BENCHMARKS
+      =================================================================== -->
+      <section class="chapter" id="datasets">
+        <div class="chapter-tag">Chapter 2 &middot; Dataset Anatomy &amp; Quality</div>
+        <h2>Understanding the Datasets: Structure, Curation, Samples, and Quality Gates</h2>
+
+        <div class="prose-col">
+          <p>
+            Before looking at metrics or results, a careful reader should always ask:
+            <strong>what codebases and bugs are the agents actually solving, how were they built, and
+            how do we know the benchmark is clean?</strong>
+          </p>
+
+          <p>
+            Standard coding benchmarks like SWE-bench test <em>one</em> bug per repository checkout.
+            If you drop 32 or 1,000 agents onto a single-bug checkout, there is only one lane of work
+            to do &mdash; agents can only duplicate each other or chat. To study genuine multi-agent
+            scaling, we need <strong>multi-bug codebases</strong> where dozens or hundreds of real bugs
+            coexist in the same Git tree, spanning the full spectrum from tightly coupled monoliths to
+            broad modular monorepos, with strict hidden grading tests so agents cannot game scores.
+          </p>
+
+          <p>
+            SwarmScope therefore organizes its evaluation into a <strong>four-tier benchmark pyramid</strong>
+            moving from tightly controlled lab codebases all the way to an external production trace:
+          </p>
+        </div>
+
+        <!-- INLINE SVG DIAGRAM: FOUR-TIER DATASET ARCHITECTURE -->
+        <figure class="fig-card">
+          <div class="fig-top">
+            <span>Diagram 3 &middot; The Four-Tier SwarmScope Benchmark Pyramid</span>
+            <span class="badge badge-real">Codebase: benchmarks.py, swesweep_adapter.py, monorepo_builder.py</span>
+          </div>
+          <div class="fig-media">
+            <svg viewBox="0 0 820 315" width="820" height="315" role="img" aria-label="Four-tier dataset pyramid from Tier 1 Controlled Program A repos through Tier 2 Real Production SWE-Sweep repos, Tier 3 Monorepo-Active5 up to N=1000, and Tier 4 External PyBot real-world trace">
+              <!-- Tier 1 -->
+              <rect x="16" y="12" width="788" height="62" rx="9" fill="#F0F5FF" stroke="#93C5FD" stroke-width="1.5"/>
+              <text x="32" y="34" font-size="13.5" font-weight="700" fill="#1D4ED8">Tier 1 &middot; Controlled Topology Packs (Program A / v2.4 &mdash; 411 episodes)</text>
+              <text x="32" y="56" font-size="12.5" fill="#3F3F46">LedgerFlow (MIT) &amp; mistune_v3 (BSD-3-Clause) &middot; K = 8 bugs each &middot; Matched M* = 8.00 (Modular), 2.91 (Zipfian), 1.88 (Coupled)</text>
+
+              <!-- Tier 2 -->
+              <rect x="16" y="88" width="788" height="62" rx="9" fill="#F0FDFA" stroke="#5EEAD4" stroke-width="1.5"/>
+              <text x="32" y="110" font-size="13.5" font-weight="700" fill="#0F766E">Tier 2 &middot; Real Production SWE-Sweep Repos (Program B / v3 &mdash; 8 verified Python repos)</text>
+              <text x="32" y="132" font-size="12.5" fill="#3F3F46">Read-only QA-accepted Oddish archives &middot; Headline ladder: peewee (26 bugs), datamodel-codegen (20), pydash (29), petl (30)</text>
+
+              <!-- Tier 3 -->
+              <rect x="16" y="164" width="788" height="64" rx="9" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.5"/>
+              <text x="32" y="186" font-size="13.5" font-weight="700" fill="#B45309">Tier 3 &middot; Macro Multi-Package Monorepo (Monorepo-Active5 &mdash; N = 1 &rarr; 1,000 live agents)</text>
+              <text x="32" y="208" font-size="12.5" fill="#3F3F46">5 united packages (petl + powertools + ha_washdata + pydash + peewee) &middot; 127 bugs &middot; 420 hidden F2P &middot; 11,740 base tests &middot; M* = 23.27</text>
+
+              <!-- Tier 4 -->
+              <rect x="16" y="242" width="788" height="60" rx="9" fill="#FAF9F6" stroke="#A1A1AA" stroke-width="1.5"/>
+              <text x="32" y="264" font-size="13.5" font-weight="700" fill="#18181B">Tier 4 &middot; External Uncontrolled Real-World Trace (PyBot Audit &mdash; Outside Simulator)</text>
+              <text x="32" y="286" font-size="12.5" fill="#3F3F46">203 active hours &middot; 15,704 real GitHub PRs (8,605 multi-file enriched) &middot; 49,322 reviews &middot; 184,059 messages &middot; up to ~1,000 bots</text>
+            </svg>
+          </div>
+          <figcaption>
+            <strong>Why four tiers?</strong> Tier 1 isolates coupling geometry cleanly (identical
+            <code>M*</code> across a custom library and a real Markdown parser). Tiers 2 and 3 remove
+            synthetic artifacts by testing unmodified production Python bugs up to <code>N = 1,000</code>.
+            Tier 4 tests whether our gauges predict stalls on real autonomous bots we never built or
+            controlled.
+          </figcaption>
+        </figure>
+
+        <div class="prose-col">
+          <h3>2.1 How the Datasets Were Built (and What Stays Hidden)</h3>
+          <p>
+            Every SwarmScope benchmark splits the world strictly into two halves: the
+            <strong>Visible Agent Workspace</strong> (what coding agents can inspect and run) and the
+            <strong>Out-of-Sandbox Grading Vault</strong> (which agents can never see or edit).
+          </p>
+
+          <ul>
+            <li><strong>Tier 1 (<code>LedgerFlow</code> &amp; <code>mistune_v3</code>):</strong> Each pack contains <code>K = 8</code> curated bugs pinned to an exact Git commit (e.g., <code>lepture/mistune</code> commit <code>45e4de61</code>). Every pack passes our automated <strong>4-Gate Gold-Patch Verification Protocol</strong> (<code>benchmarks.py:L165&ndash;180</code>): (1) baseline visible tests pass and all hidden F2P tests fail on base; (2) every individual gold patch passes; (3) the combined joint patch passes across merge permutations with zero text or semantic conflicts; and (4) empirical <code>M*</code> lands strictly inside the target topology band (<code>8.00</code>, <code>2.91</code>, or <code>1.88</code>).</li>
+            <li><strong>Tier 2 &amp; Tier 3 (Real Production Repos &amp; <code>Monorepo-Active5</code>):</strong> We pulled QA-accepted Oddish SWE-Sweep bundles read-only &mdash; never simplifying a bug or deleting a hard test &mdash; and verified every repository locally inside its own isolated Python virtual environment (<code>.venv_repos/&lt;slug&gt;</code>). For <code>Monorepo-Active5</code> (<code>monorepo_builder.py</code>), five verified packages are mounted under <code>packages/&lt;slug&gt;/</code> inside a single Git repo, while Stage-1 and Stage-2 CI run only the touched package&rsquo;s visible test suite so 1,000 agents do not stall waiting on unrelated packages.</li>
+            <li><strong>Two Observation Modes (Mode A vs. Mode B):</strong> In <strong>Mode A (<code>open_sweep</code>)</strong>, agents receive only the unmodified repository overview (&ldquo;~K latent bugs exist; find and fix them&rdquo;) with zero issue list. In <strong>Mode B (<code>issue_tracker</code>)</strong>, agents browse paginated behavioral bug cards via <code>list_issues</code> and <code>read_issue</code>. Crucially, <code>scripts/build_issue_cards.py</code> builds these cards deterministically from <em>only</em> the case ID, humanized test names, short docstrings, and up to four public-API <code>assert</code> lines from <code>test.patch</code> &mdash; it <strong>never reads <code>solution/files</code> or <code>tests/oracle</code></strong> &mdash; and strips any accidental filenames, line numbers, or diff hunks.</li>
+          </ul>
+        </div>
+
+        <!-- SIDE-BY-SIDE VISUAL: VISIBLE WORKSPACE VS HIDDEN GRADING VAULT -->
+        <figure class="fig-card">
+          <div class="fig-top">
+            <span>Diagram 4 &middot; Inside One Benchmark Bundle: Visible Workspace vs. Hidden Grading Vault</span>
+            <span class="badge badge-real">Anti-Cheat Separation (swesweep_adapter.py)</span>
+          </div>
+          <div class="fig-media">
+            <svg viewBox="0 0 820 245" width="820" height="245" role="img" aria-label="Split diagram comparing what agents see inside their sandbox workspace versus what stays hidden in the out-of-sandbox grading vault">
+              <!-- Left box: Visible -->
+              <rect x="14" y="14" width="384" height="216" rx="10" fill="#F0FDFA" stroke="#5EEAD4" stroke-width="1.5"/>
+              <text x="32" y="38" font-size="13.5" font-weight="700" fill="#0F766E">VISIBLE TO AGENTS (Git Worktree)</text>
+              <line x1="32" y1="49" x2="380" y2="49" stroke="#99F6E4"/>
+              <text x="32" y="72" font-size="12.5" font-weight="700" fill="#18181B">1. Source Code Tree</text>
+              <text x="32" y="90" font-size="12" fill="#3F3F46">packages/{petl, powertools, ha_washdata, pydash, peewee}/</text>
+              <text x="32" y="118" font-size="12.5" font-weight="700" fill="#18181B">2. Existing Visible Unit Tests (Base Suite)</text>
+              <text x="32" y="136" font-size="12" fill="#3F3F46">All 11,740 passing regression tests (runnable via run_tests)</text>
+              <text x="32" y="164" font-size="12.5" font-weight="700" fill="#18181B">3. Paginated Behavioral Issue Tracker (Mode B)</text>
+              <text x="32" y="182" font-size="12" fill="#3F3F46">Symptom title + public-API repro expectations (0 file paths!)</text>
+              <text x="32" y="210" font-size="12" font-weight="600" fill="#0F766E">Protected globs block editing tests/** or conftest.py</text>
+
+              <!-- Right box: Hidden -->
+              <rect x="422" y="14" width="384" height="216" rx="10" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.5"/>
+              <text x="440" y="38" font-size="13.5" font-weight="700" fill="#B91C1C">HIDDEN FROM AGENTS (Out-of-Sandbox Vault)</text>
+              <line x1="440" y1="49" x2="788" y2="49" stroke="#FECACA"/>
+              <text x="440" y="72" font-size="12.5" font-weight="700" fill="#18181B">1. Hidden Fail-to-Pass Test Patches</text>
+              <text x="440" y="90" font-size="12" fill="#3F3F46">tests/cases/&lt;id&gt;/test.patch (420 hidden F2P assertions)</text>
+              <text x="440" y="118" font-size="12.5" font-weight="700" fill="#18181B">2. Gold Solution &amp; Oracle Patches</text>
+              <text x="440" y="136" font-size="12" fill="#3F3F46">Used ONLY offline to verify oracle = 1.000 &amp; compute M*</text>
+              <text x="440" y="164" font-size="12.5" font-weight="700" fill="#18181B">3. Anti-Cheat Diff Stripper</text>
+              <text x="440" y="182" font-size="12" fill="#3F3F46">Reverts any diff matching test_paths / restore_paths first</text>
+              <text x="440" y="210" font-size="12" font-weight="600" fill="#B91C1C">Applied per-bug in isolation onto pristine base checkout</text>
+            </svg>
+          </div>
+          <figcaption>
+            <strong>Strict separation prevents reward hacking.</strong> Even if an agent somehow tries to
+            alter a visible test file, the out-of-sandbox grader diffs the final <code>main</code> branch
+            against the pristine baseline commit, reverts all protected test paths, and grades each
+            hidden bug test patch in clean isolation.
+          </figcaption>
+        </figure>
+
+        <!-- INTERACTIVE LAB 1 (NEW!): REAL DATASET SAMPLE & GRADING INSPECTOR -->
+        <div class="lab-card" id="lab-dataset">
+          <div class="lab-header">
+            <div>
+              <div class="lab-title">Interactive Lab 1: Inspect Real Dataset Samples (What Agents See vs. Hidden Grader)</div>
+              <p class="lab-sub">
+                <span class="badge badge-real">Real Dataset Samples</span>
+                &nbsp;Click through three actual tasks across our tiers to see the exact issue text an agent reads alongside the hidden test &amp; grading metadata kept in the vault.
+              </p>
+            </div>
+          </div>
+
+          <div class="btn-row" id="ds-tabs">
+            <button class="pill-btn active" data-ds="mistune">Sample 1: mistune_v3 (Coupled c01)</button>
+            <button class="pill-btn" data-ds="ledgerflow">Sample 2: LedgerFlow (Modular lf_m01)</button>
+            <button class="pill-btn" data-ds="pydash">Sample 3: pydash Mode B (ISS-027)</button>
+            <button class="pill-btn" data-ds="modeab">Compare: Mode A vs. Mode B</button>
+          </div>
+
+          <div id="ds-view"></div>
+        </div>
+
+        <!-- FULL VERIFIED ROSTER TABLE (ALL 8 VERIFIED REPOS + MONOREPO) -->
+        <div class="prose-col">
+          <h3>2.2 Complete Verified Repository Roster &amp; Quality Audit</h3>
+          <p>
+            Every production repository in SwarmScope-Real v3 passed strict local calibration
+            (<code>verify_swesweep_roster.py</code>) before entering any experiment: unmodified base
+            code must score <strong><code>nop = 0.000</code></strong> (zero F2P pass), applying the
+            ground-truth solution must score <strong><code>oracle = 1.000</code></strong> (100% of
+            hidden F2P assertions pass with <strong><code>0</code> base regressions</strong>), and the
+            live local test runner must match &gt;99.9% of the original container baseline.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Verified Repository <span class="badge badge-real">Exact Roster Audit</span></th>
+                <th>Schema</th>
+                <th class="num">Bugs (K)</th>
+                <th class="num">Base Tests</th>
+                <th class="num">Hidden F2P</th>
+                <th class="num">NOP / Oracle</th>
+                <th class="num">Base CI</th>
+                <th>Role in Experiments</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>peewee</strong> (<code>coleifer/peewee</code>)</td>
+                <td>v1</td>
+                <td class="num">26</td>
+                <td class="num">1,658</td>
+                <td class="num">41</td>
+                <td class="num">0.0 / <strong>1.0</strong></td>
+                <td class="num">10.1s</td>
+                <td>Frontier coupled rung (<code>M*=1.80</code>) + Active5</td>
+              </tr>
+              <tr>
+                <td><strong>datamodel-codegen</strong></td>
+                <td>v2</td>
+                <td class="num">20</td>
+                <td class="num">1,080</td>
+                <td class="num">52</td>
+                <td class="num">0.0 / <strong>1.0</strong></td>
+                <td class="num">8.1s</td>
+                <td>Single-repo calibration (<code>M*=3.40</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>pydash</strong></td>
+                <td>v1</td>
+                <td class="num">29</td>
+                <td class="num">1,869</td>
+                <td class="num">139</td>
+                <td class="num">0.0 / <strong>1.0</strong></td>
+                <td class="num">2.0s</td>
+                <td>Frontier Zipfian rung (<code>M*=4.18</code>) + Active5</td>
+              </tr>
+              <tr>
+                <td><strong>petl</strong></td>
+                <td>v1</td>
+                <td class="num">30</td>
+                <td class="num">611</td>
+                <td class="num">114</td>
+                <td class="num">0.0 / <strong>1.0</strong></td>
+                <td class="num">3.4s</td>
+                <td>Frontier modular rung (<code>M*=19.57</code>) + Active5</td>
+              </tr>
+              <tr>
+                <td><strong>ha_washdata</strong></td>
+                <td>v2</td>
+                <td class="num">17</td>
+                <td class="num">3,770</td>
+                <td class="num">23</td>
+                <td class="num">0.0 / <strong>1.0</strong></td>
+                <td class="num">32.2s</td>
+                <td>Active5 monorepo package (alphabetically #1)</td>
+              </tr>
+              <tr>
+                <td><strong>powertools</strong></td>
+                <td>v1</td>
+                <td class="num">25</td>
+                <td class="num">3,791</td>
+                <td class="num">103</td>
+                <td class="num">0.0 / <strong>1.0</strong></td>
+                <td class="num">33.6s</td>
+                <td>Active5 monorepo package</td>
+              </tr>
+              <tr>
+                <td><strong>connectonion</strong></td>
+                <td>v2</td>
+                <td class="num">20</td>
+                <td class="num">2,972</td>
+                <td class="num">83</td>
+                <td class="num">0.0 / <strong>1.0</strong></td>
+                <td class="num">80.9s</td>
+                <td><code>Monorepo-Core</code> verified pool</td>
+              </tr>
+              <tr>
+                <td><strong>certmate</strong></td>
+                <td>v2</td>
+                <td class="num">15</td>
+                <td class="num">7,975</td>
+                <td class="num">48</td>
+                <td class="num">0.0 / <strong>1.0</strong></td>
+                <td class="num">110.4s</td>
+                <td>Extended verified pool (heavy CI)</td>
+              </tr>
+              <tr class="highlight-row">
+                <td><strong>Monorepo-Active5</strong> (5 pkgs united)</td>
+                <td>v1+v2</td>
+                <td class="num"><strong>127</strong></td>
+                <td class="num"><strong>11,740</strong></td>
+                <td class="num"><strong>420</strong></td>
+                <td class="num"><strong>0.0 / 1.0</strong></td>
+                <td class="num">scoped</td>
+                <td><code>N = 1 &rarr; 1,000</code> macro scaling (<code>M*=23.27</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="prose-col">
+          <h3>2.3 Four-Metric Continuous Grading (Why Binary Pass/Fail Is Not Enough)</h3>
+          <p>
+            Frontier SWE-Sweep bundles are brutally difficult: even strong models rarely fix all 29 or
+            127 bugs in one run. If you graded a whole monorepo with binary 0/1 &ldquo;all bugs solved,&rdquo;
+            every single experiment would score <code>0.0</code>. Instead, our out-of-sandbox grader
+            (<code>swesweep_adapter.py:L14&ndash;18</code>) reports four transparent metrics together:
+          </p>
+          <ul>
+            <li><strong><code>strict_reward</code>:</strong> Exact unmodified Oddish score &mdash; equals <code>resolved / K</code> if <em>zero</em> base tests regressed, and <code>0.0</code> if even a single base test breaks.</li>
+            <li><strong><code>gross_fix_rate</code>:</strong> Unpenalized <code>resolved / K</code> (counts how many bug cases passed all of their F2P + P2P tests).</li>
+            <li><strong><code>f2p_test_pass_rate</code>:</strong> Fine-grained assertion credit (<code>f2p_passed / f2p_total</code> across all <code>K</code> cases), detecting partial progress inside multi-assertion bugs.</li>
+            <li><strong><code>net_partial_score</code>:</strong> Continuous regression-penalized score <code>(resolved / K) &middot; exp(&minus;10 &middot; reg_rate) &middot; I[reg_rate &le; 0.05]</code>, which smoothly penalizes regressions and drops sharply to zero if more than 5% of baseline tests break.</li>
+          </ul>
+
+          <div class="callout caveat">
+            <div class="callout-title">Quality Transparency: Leakage Checks, Real QA Catches &amp; Task Reuse</div>
+            <ul>
+              <li><strong>Zero-Leakage Audit (<code>audit_issue_cards_no_leakage</code>):</strong> Every Mode B issue card is scanned automatically against its bug&rsquo;s gold file set, line-number regexes (<code>line \d+</code>, <code>:\d{2,4}</code>), and diff hunk markers (<code>+++</code>, <code>@@</code>) &mdash; passing with <strong>0 violations across all 217 generated cards</strong>. <em>Honest nuance:</em> Mode B does include up to 4 public-API assertion lines extracted from <code>test.patch</code> (like a real GitHub bug report with a repro snippet), so we report Mode A (blind open sweep) and Mode B separately.</li>
+              <li><strong>Two Real QA Bugs Caught &amp; Fixed:</strong> Local calibration caught (1) a missing auto-generated <code>petl/version.py</code> file in <code>petl</code> before runs began, and (2) a cross-day <code>datetime.date.today()</code> pytest nodeid shift in <code>pydash</code> (<code>test_to_string[case7-YYYY-MM-DD]</code>) that caused false base regressions across midnight. We fixed it cleanly via <code>normalize_dynamic_nodeid</code> in <code>v3.0.23</code> and quarantined the 2 affected runs out of our 559 clean episodes.</li>
+              <li><strong>Independent vs. Reused Datasets:</strong> Note clearly for reviewers that <code>peewee</code>, <code>pydash</code>, and <code>petl</code> are evaluated both as standalone single-repo frontier packs (with <code>claude-haiku-5-5</code>) and as 3 of the 5 packages inside <code>Monorepo-Active5</code> (with <code>Qwen3-Coder-30B-A3B</code>). Conversely, <code>LedgerFlow</code>, <code>mistune_v3</code>, <code>ha_washdata</code>, <code>powertools</code>, <code>datamodel-codegen</code>, and external <code>PyBot</code> provide independent cross-repo evidence.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           SECTION 3: ARCHITECTURAL PARALLELISM CEILING M* AND HERDING M_OBS
       =================================================================== -->
       <section class="chapter" id="parallelism">
-        <div class="chapter-tag">Chapter 2 &middot; Repository Geometry</div>
+        <div class="chapter-tag">Chapter 3 &middot; Repository Geometry</div>
         <h2>The Hidden Speed Limit: Parallelism Ceiling (<code>M*</code>) vs. Herding (<code>M<sub>obs</sub></code>)</h2>
 
         <div class="prose-col">
@@ -1384,7 +1680,7 @@
         <div class="lab-card" id="lab-mstar">
           <div class="lab-header">
             <div>
-              <div class="lab-title">Interactive Toy Lab 1: See How File Overlap Sets the Ceiling <code>M*</code></div>
+              <div class="lab-title">Interactive Lab 2: See How File Overlap Sets the Ceiling <code>M*</code></div>
               <p class="lab-sub">
                 <span class="badge badge-toy">Toy Teaching Example</span>
                 &nbsp;4 bugs (<code>K = 4</code>). Click a preset repo &mdash; or tap any off-diagonal cell in the <code>4 &times; 4</code> matrix <code>A</code> to toggle whether two bugs touch a shared file.
@@ -1499,14 +1795,14 @@
               <tr>
                 <td><strong>peewee</strong> (Python ORM)</td>
                 <td class="num">26</td>
-                <td class="num">~950</td>
+                <td class="num">1,658</td>
                 <td class="num"><strong>1.80</strong></td>
-                <td>Tight monolith: most fixes converge on a single huge <code>peewee.py</code> core.</td>
+                <td>Tight monolith: 19 of 26 fixes converge on a single huge <code>peewee.py</code> core.</td>
               </tr>
               <tr>
                 <td><strong>datamodel-codegen</strong></td>
                 <td class="num">20</td>
-                <td class="num">~1,100</td>
+                <td class="num">1,080</td>
                 <td class="num"><strong>3.40</strong></td>
                 <td>Coupled parser &amp; codegen pipeline with shared core templates.</td>
               </tr>
@@ -1514,14 +1810,14 @@
                 <td><strong>pydash</strong> (Lodash for Python)</td>
                 <td class="num">29</td>
                 <td class="num">1,869</td>
-                <td class="num"><strong>4.20</strong></td>
+                <td class="num"><strong>4.18</strong></td>
                 <td>Zipfian hub-and-spoke: several utility modules plus shared helpers.</td>
               </tr>
               <tr>
                 <td><strong>petl</strong> (ETL Tables)</td>
                 <td class="num">30</td>
-                <td class="num">~1,300</td>
-                <td class="num"><strong>19.60</strong></td>
+                <td class="num">611</td>
+                <td class="num"><strong>19.57</strong></td>
                 <td>Highly modular: bugs spread across ~25 independent transform files.</td>
               </tr>
               <tr class="highlight-row">
@@ -1560,10 +1856,10 @@
       </section>
 
       <!-- ===================================================================
-           SECTION 3: THE THREE MINIMAL VITAL SIGNS (Co, Bu, V)
+           SECTION 4: THE THREE MINIMAL VITAL SIGNS (Co, Bu, V)
       =================================================================== -->
       <section class="chapter" id="vitals">
-        <div class="chapter-tag">Chapter 3 &middot; Core Theory &amp; Definitions</div>
+        <div class="chapter-tag">Chapter 4 &middot; Core Theory &amp; Definitions</div>
         <h2>The Three Minimal Vital Signs: <code>Co</code>, <code>Bu</code>, and <code>V</code></h2>
 
         <div class="prose-col">
@@ -1602,7 +1898,7 @@
 
         <!-- AXIS 1: CONTENTION -->
         <div class="prose-col">
-          <h3>3.1 Contention Ratio <code>Co(t)</code>: Measuring Active File Collisions</h3>
+          <h3>4.1 Contention Ratio <code>Co(t)</code>: Measuring Active File Collisions</h3>
           <p>
             Suppose <code>WIP(t) = |W(t)|</code> pull requests are currently open in the merge queue at
             virtual time <code>t</code>. Build the exact same pairwise file-overlap matrix
@@ -1663,7 +1959,7 @@
           </p>
 
           <!-- AXIS 2: BUREAUCRACY -->
-          <h3>3.2 Bureaucracy Number <code>Bu(t)</code>: Measuring Context-Window Flood</h3>
+          <h3>4.2 Bureaucracy Number <code>Bu(t)</code>: Measuring Context-Window Flood</h3>
           <p>
             Every time an agent posts a status update or asks a question on a broadcast channel,
             <strong>all <code>N &minus; 1</code> other agents must read it</strong> on their next turn.
@@ -1730,7 +2026,7 @@
           </div>
 
           <!-- AXIS 3: VERIFICATION BALANCE -->
-          <h3>3.3 Verification Balance <code>V(t)</code>: Measuring Review &amp; CI Starvation</h3>
+          <h3>4.3 Verification Balance <code>V(t)</code>: Measuring Review &amp; CI Starvation</h3>
           <p>
             Even if agents touch disjoint files (<code>Co = 1.0</code>) and keep chat quiet
             (<code>Bu = 0.1</code>), a coding swarm can still stall if 20 agents crank out pull requests
@@ -1806,7 +2102,7 @@
         <div class="lab-card" id="lab-gauges">
           <div class="lab-header">
             <div>
-              <div class="lab-title">Interactive Lab 2: Live Three-Gauge Swarm Diagnostics Sandbox</div>
+              <div class="lab-title">Interactive Lab 3: Live Three-Gauge Swarm Diagnostics Sandbox</div>
               <p class="lab-sub">
                 Explore how <code>Co</code>, <code>Bu</code>, and <code>V</code> respond to real swarm conditions. Click a real-run preset or drag the sliders to trigger different failure regimes.
               </p>
@@ -1865,10 +2161,10 @@
       </section>
 
       <!-- ===================================================================
-           SECTION 4: THREE COLLECTIVE SCALING FAILURES (N = 1 -> 1,000)
+           SECTION 5: THREE COLLECTIVE SCALING FAILURES (N = 1 -> 1,000)
       =================================================================== -->
       <section class="chapter" id="failures">
-        <div class="chapter-tag">Chapter 4 &middot; Empirical Results</div>
+        <div class="chapter-tag">Chapter 5 &middot; Empirical Results</div>
         <h2>Three Collective Scaling Failures Across 559 Controlled Runs &amp; 203 Hours of PyBot</h2>
 
         <div class="prose-col">
@@ -1984,9 +2280,9 @@
             a striking collective pathology we call <strong>Turn-0 Symmetry Collapse</strong>:
           </p>
           <ol>
-            <li><strong>Turn 1 (identical prompt, identical board):</strong> All <strong><code>1,000 / 1,000</code></strong> agents call <code>list_issues</code> and see the exact same sorted list starting with <code>ISSUE-001</code> (in <code>connectonion</code>).</li>
+            <li><strong>Turn 1 (identical prompt, identical board):</strong> All <strong><code>1,000 / 1,000</code></strong> agents call <code>list_issues</code> and see the exact same sorted list starting alphabetically with the first package (<code>ha_washdata</code>).</li>
             <li><strong>Turn 2 (spontaneous nucleation):</strong> <strong><code>882 / 1,000</code></strong> agents independently decide to inspect that exact same first issue &mdash; before a single chat message or PR even exists on the board!</li>
-            <li><strong>Consequence:</strong> <strong><code>152 / 154</code> opened PRs</strong> hammer a single file, driving peak contention to <strong><code>Co<sub>peak</sub> = 52.0</code></strong> and collapsing effective spread to <strong><code>M<sub>obs</sub> = 1.03</code></strong> &mdash; wasting 96% of the monorepo&rsquo;s <code>M* = 23.27</code> parallelism ceiling!</li>
+            <li><strong>Consequence:</strong> <strong><code>152 / 154</code> opened PRs</strong> hammer a single file (<code>packages/ha_washdata/custom_components/ha_washdata/__init__.py</code>, with the other 2 hitting <code>phase_catalog.py</code>), driving peak contention to <strong><code>Co<sub>peak</sub> = 52.0</code></strong> and collapsing effective spread to <strong><code>M<sub>obs</sub> = 1.03</code></strong> &mdash; wasting 96% of the monorepo&rsquo;s <code>M* = 23.27</code> parallelism ceiling!</li>
           </ol>
 
           <p>
@@ -2018,10 +2314,10 @@
       </section>
 
       <!-- ===================================================================
-           SECTION 5: CAUSAL VALIDATION — PHASE I x PHASE II ORTHOGONAL CONTROL
+           SECTION 6: CAUSAL VALIDATION — PHASE I x PHASE II ORTHOGONAL CONTROL
       =================================================================== -->
       <section class="chapter" id="control">
-        <div class="chapter-tag">Chapter 5 &middot; Causal Control &amp; Honest Boundaries</div>
+        <div class="chapter-tag">Chapter 6 &middot; Causal Control &amp; Honest Boundaries</div>
         <h2>Two Orthogonal Levers: Breaking Turn-0 Symmetry + Closed-Loop <code>TCP-Swarm v3</code></h2>
 
         <div class="prose-col">
@@ -2059,10 +2355,10 @@
           </ul>
         </div>
 
-        <!-- INLINE SVG DIAGRAM #3: 2x2 ORTHOGONAL CONTROL ARCHITECTURE -->
+        <!-- INLINE SVG DIAGRAM #5: 2x2 ORTHOGONAL CONTROL ARCHITECTURE -->
         <figure class="fig-card">
           <div class="fig-top">
-            <span>Diagram 3 &middot; Why Phase I and Phase II Are Orthogonal Levers</span>
+            <span>Diagram 5 &middot; Why Phase I and Phase II Are Orthogonal Levers</span>
             <span class="badge badge-real">Verified 2&times;2 Factorial Design</span>
           </div>
           <div class="fig-media">
@@ -2242,11 +2538,11 @@
           </figcaption>
         </figure>
 
-        <!-- INTERACTIVE LAB #3: HEADLINE EXPERIMENT INSPECTOR -->
+        <!-- INTERACTIVE LAB #4: HEADLINE EXPERIMENT INSPECTOR -->
         <div class="lab-card" id="lab-inspector">
           <div class="lab-header">
             <div>
-              <div class="lab-title">Interactive Lab 3: Side-by-Side Real-Run Inspector</div>
+              <div class="lab-title">Interactive Lab 4: Side-by-Side Real-Run Inspector</div>
               <p class="lab-sub">
                 <span class="badge badge-real">Real Logged Data</span>
                 &nbsp;Switch between our four headline empirical comparisons to inspect exact verified counts, gauges, and run IDs side by side.
@@ -2279,10 +2575,10 @@
       </section>
 
       <!-- ===================================================================
-           SECTION 6: HOW SWARMSCOPE CONNECTS TO 2025-2026 INDUSTRY SWARM RESEARCH
+           SECTION 7: HOW SWARMSCOPE CONNECTS TO 2025-2026 INDUSTRY SWARM RESEARCH
       =================================================================== -->
       <section class="chapter" id="landscape">
-        <div class="chapter-tag">Chapter 6 &middot; Field Synthesis</div>
+        <div class="chapter-tag">Chapter 7 &middot; Field Synthesis</div>
         <h2>How <code>SwarmScope</code> Maps Onto 2025&ndash;2026 Industry Swarm Research</h2>
 
         <div class="prose-col">
@@ -2341,10 +2637,10 @@
       </section>
 
       <!-- ===================================================================
-           SECTION 7: KEY TAKEAWAYS & GROUNDED BIBLIOGRAPHY
+           SECTION 8: KEY TAKEAWAYS & GROUNDED BIBLIOGRAPHY
       =================================================================== -->
       <section class="chapter" id="takeaways">
-        <div class="chapter-tag">Chapter 7 &middot; Synthesis &amp; Sources</div>
+        <div class="chapter-tag">Chapter 8 &middot; Synthesis &amp; Sources</div>
         <h2>Five Key Takeaways</h2>
 
         <div class="prose-col">
@@ -2914,6 +3210,103 @@
         });
       });
       renderExp("brooks");
+
+      /* -----------------------------------------------------------------------
+         6. INTERACTIVE LAB 1: REAL DATASET SAMPLE & GRADING INSPECTOR
+      ----------------------------------------------------------------------- */
+      const DS_SAMPLES = {
+        mistune: {
+          tag: "Tier 1 · Program A (v2.4) · Real Open-Source Repo (lepture/mistune, BSD-3-Clause)",
+          visibleTitle: "What the Agent Sees (Task c01 — prompt_md)",
+          visibleBody:
+            "<strong>[c01] Reject mixed equals and hyphen underlines in setext headings</strong><br /><br />" +
+            "In Mistune's block parser, setext heading underlines match mixed combinations of <code>=</code> and <code>-</code> characters (for example, <code>foo\\n=-=-</code> renders as <code>&lt;h2&gt;foo&lt;/h2&gt;</code> and <code>foo\\n---==</code> renders as <code>&lt;h1&gt;foo&lt;/h1&gt;</code>). Per CommonMark, a setext heading underline must consist solely of <code>=</code> characters (level 1) or solely of <code>-</code> characters (level 2), with 0–3 leading spaces and optional trailing spaces/tabs. Ensure mixed <code>=</code>/<code>-</code> underlines stay plain paragraph text while homogeneous underlines continue producing <code>&lt;h1&gt;</code>/<code>&lt;h2&gt;</code>.",
+          hiddenTitle: "What Stays Hidden in the Grading Vault",
+          hiddenItems: [
+            "<strong>Hidden F2P test:</strong> <code>heldout_tests/test_c01.py::test_setext_heading_rejects_mixed_underlines</code>",
+            "<strong>Gold touched file:</strong> <code>src/mistune/block_parser.py</code> (shared with 4 other tasks in the coupled pack!)",
+            "<strong>Pack geometry:</strong> 8 tasks across 2 files &rarr; exact <code>M* = 1.88</code> (same geometry as coupled LedgerFlow)",
+            "<strong>4-Gate check:</strong> Base suite green, F2P fails on base, individual + joint combined patch pass across permutations."
+          ]
+        },
+        ledgerflow: {
+          tag: "Tier 1 · Program A (v2.4) · Controlled Python Library (swarmscope/ledgerflow, MIT)",
+          visibleTitle: "What the Agent Sees (Task lf_m01 — prompt_md)",
+          visibleBody:
+            "<strong>[lf_m01] Maintain LRU recency on TTLCache.get hits</strong><br /><br />" +
+            "In <code>src/ledgerflow/cache.py</code>, <code>TTLCache.get</code> returns unexpired values without refreshing LRU recency. Update <code>get</code> so cache hits mark the accessed key as most-recently used and eviction drops the least-recently accessed key.",
+          hiddenTitle: "What Stays Hidden in the Grading Vault",
+          hiddenItems: [
+            "<strong>Hidden F2P test:</strong> <code>heldout_tests/test_lf_m01.py::test_ttl_cache_get_refreshes_lru</code>",
+            "<strong>Gold fix:</strong> 1-line <code>self._data.move_to_end(key)</code> inside <code>src/ledgerflow/cache.py</code>",
+            "<strong>Pack geometry:</strong> 8 tasks across 8 disjoint files &rarr; exact <code>M* = 8.00</code> (zero architectural contention!)",
+            "<strong>Why pair with mistune?</strong> Same 3 exact <code>M*</code> topologies (8.00, 2.91, 1.88) isolate codebase coupling from model familiarity."
+          ]
+        },
+        pydash: {
+          tag: "Tier 2 & 3 · SwarmScope-Real v3 · Production Python Repo (pydash, 29 bugs, 1,869 base tests)",
+          visibleTitle: "What the Agent Sees (Mode B Issue Card ISS-027 via read_issue)",
+          visibleBody:
+            "<strong>[ISS-027] flow empty argcount</strong> <span style='font-family:var(--font-mono); font-size:12px; color:var(--ink-muted);'>(package: pydash)</span><br /><br />" +
+            "Bug report in <code>pydash</code>: flow empty argcount. Failing behavioral scenarios: (1) empty flow as iteratee. Expected assertions: <code>assert pipeline(\"value\") is None</code> ; <code>assert _.map_([1, 2], pipeline) == [None, None]</code> ; <code>assert _.filter_([1, 2], pipeline) == []</code> ; <code>assert _.chain([1, 2]).map_(pipeline).value() == [None, None]</code>. Locate the root cause in the source code, implement a minimal fix without breaking existing tests, verify locally with <code>run_tests</code>, and open a PR.",
+          hiddenTitle: "What Stays Hidden in the Grading Vault",
+          hiddenItems: [
+            "<strong>Gold solution paths:</strong> Completely scrubbed — <code>audit_issue_cards_no_leakage</code> verifies 0 filenames, line numbers, or diff hunks.",
+            "<strong>Hidden F2P suite:</strong> Full isolated <code>test.patch</code> applied out-of-sandbox (139 total F2P assertions across all 29 pydash bugs).",
+            "<strong>Regression shield:</strong> All 1,869 visible baseline tests must stay green (<code>strict_reward = 0</code> on any regression).",
+            "<strong>Calibration proof:</strong> Verified locally at <code>nop = 0.000</code> (0/139) and <code>oracle = 1.000</code> (139/139, 0 regressions)."
+          ]
+        },
+        modeab: {
+          tag: "Observation Modes · How Agents Discover Bugs in Real Production Repos",
+          visibleTitle: "Mode A: Open Sweep (Zero Issue Cards)",
+          visibleBody:
+            "<strong>Exact unmodified Oddish open-ended prompt:</strong><br /><br />" +
+            "&ldquo;This monorepo contains 5 real Python packages under <code>packages/&lt;name&gt;/</code> with 127 total latent bugs across them. Find and repair as many bugs as possible across any package while keeping all existing unit tests green.&rdquo;<br /><br />" +
+            "<span style='color:var(--ink-muted); font-size:13px;'>Agents must explore the codebase cold with zero issue list — realistic for open-ended audits, but extremely sparse even for frontier solo agents (e.g., Haiku solo solves 1/29 in 20 turns on pydash Mode A vs. 6–7/29 in Mode B).</span>",
+          hiddenTitle: "Mode B: Paginated Behavioral Issue Tracker (Default Swarm Mode)",
+          hiddenItems: [
+            "<strong>Realistic GitHub workflow:</strong> Agents call <code>list_issues(package=..., page=...)</code> and <code>read_issue(issue_id=...)</code> just like human engineers pulling from a bug tracker.",
+            "<strong>Deterministic zero-oracle generation:</strong> Built strictly from <code>test.patch</code> names, docstrings, and &le;4 public-API assertions (never touching gold solutions).",
+            "<strong>Exposes Turn-0 Symmetry Collapse:</strong> Because every agent sees the same sorted page 1 unless Phase I (<code>--shuffle-backlog</code>) permutes bucket order, Mode B directly surfaces real-world backlog herding!"
+          ]
+        }
+      };
+
+      const dsView = document.getElementById("ds-view");
+      function renderDatasetSample(key) {
+        const s = DS_SAMPLES[key];
+        if (!s || !dsView) return;
+        const listHtml = s.hiddenItems.map((it) => "<li style='margin-bottom:8px;'>" + it + "</li>").join("");
+        dsView.innerHTML =
+          '<div style="font-size:12.5px; font-weight:700; color:var(--blue); margin-bottom:12px;">' +
+          s.tag +
+          "</div>" +
+          '<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:16px;">' +
+          '<div style="background:var(--surface-teal); border:1px solid #99F6E4; border-radius:8px; padding:15px 17px;">' +
+          '<div style="font-size:12px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; color:var(--teal); margin-bottom:8px;">' +
+          s.visibleTitle +
+          "</div>" +
+          '<div style="font-size:13.8px; line-height:1.6; color:var(--ink-soft);">' +
+          s.visibleBody +
+          "</div></div>" +
+          '<div style="background:var(--paper); border:1px solid var(--border); border-radius:8px; padding:15px 17px;">' +
+          '<div style="font-size:12px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; color:var(--rose); margin-bottom:8px;">' +
+          s.hiddenTitle +
+          "</div>" +
+          '<ul style="margin:0; padding-left:18px; font-size:13.5px; line-height:1.58; color:var(--ink-soft);">' +
+          listHtml +
+          "</ul></div></div>";
+      }
+
+      document.querySelectorAll("#ds-tabs .pill-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#ds-tabs .pill-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderDatasetSample(btn.getAttribute("data-ds"));
+        });
+      });
+      renderDatasetSample("mistune");
     })();
   </script>
 </body>
