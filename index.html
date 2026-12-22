@@ -1,0 +1,2920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SwarmScope — Why Coding-Agent Swarms Stall, and Three Numbers That Predict It</title>
+  <style>
+    /* =========================================================================
+       CALM LIGHT-MODE SUBSTACK EDITORIAL DESIGN SYSTEM
+       Inspired by Cameron R. Wolfe's Deep (Learning) Focus & Distill.pub
+       Zero external CDN dependencies — renders identically offline & on GitHub Pages
+    ========================================================================= */
+    :root {
+      --paper: #FAF9F6;
+      --surface: #FFFFFF;
+      --surface-tint: #F4F2EC;
+      --surface-blue: #F0F5FF;
+      --surface-amber: #FFFBEB;
+      --surface-teal: #F0FDFA;
+      --surface-rose: #FEF2F2;
+
+      --ink: #18181B;
+      --ink-soft: #3F3F46;
+      --ink-muted: #63636E;
+      --ink-faint: #8E8E99;
+
+      --border: #E5E2D9;
+      --border-strong: #D1CDC2;
+
+      --blue: #1D4ED8;
+      --blue-soft: #DBEAFE;
+      --teal: #0F766E;
+      --teal-soft: #CCFBF1;
+      --amber: #B45309;
+      --amber-soft: #FEF3C7;
+      --rose: #B91C1C;
+      --rose-soft: #FEE2E2;
+      --violet: #6D28D9;
+
+      --font-serif: Georgia, "Iowan Old Style", "Charter", "Palatino Linotype", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 1px 3px rgba(24, 24, 27, 0.04), 0 4px 16px rgba(24, 24, 27, 0.03);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16.5px;
+      line-height: 1.78;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    /* Reading Progress Bar */
+    #progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3.5px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--teal), var(--blue));
+      z-index: 1000;
+      transition: width 80ms linear;
+    }
+
+    /* Top Minimal Header Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      background: rgba(250, 249, 246, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--teal);
+      box-shadow: 0 0 0 3px var(--teal-soft);
+    }
+
+    .topbar-nav {
+      display: flex;
+      gap: 18px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .topbar-nav::-webkit-scrollbar { display: none; }
+    .topbar-nav a {
+      color: var(--ink-muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: color 150ms;
+    }
+    .topbar-nav a:hover, .topbar-nav a.active { color: var(--blue); }
+
+    /* Page Shell with Sticky Left Rail on Wide Screens */
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 36px 24px 96px;
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1fr);
+      gap: 48px;
+      align-items: start;
+    }
+
+    /* Sticky TOC Sidebar */
+    .toc-rail {
+      position: sticky;
+      top: 76px;
+      padding: 18px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-card);
+    }
+
+    .toc-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      margin: 0 0 12px 0;
+    }
+
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .toc-list a {
+      display: block;
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--ink-muted);
+      text-decoration: none;
+      border-left: 2.5px solid transparent;
+      transition: all 150ms;
+    }
+
+    .toc-list a:hover {
+      background: var(--surface-tint);
+      color: var(--ink);
+    }
+
+    .toc-list a.active {
+      background: var(--surface-blue);
+      color: var(--blue);
+      font-weight: 600;
+      border-left-color: var(--blue);
+    }
+
+    .toc-meta {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--ink-muted);
+    }
+
+    /* Main Editorial Column */
+    .article {
+      min-width: 0;
+      max-width: 860px;
+    }
+
+    .prose-col {
+      max-width: 720px;
+    }
+
+    /* Hero Header */
+    .hero {
+      padding-bottom: 32px;
+      margin-bottom: 40px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(2rem, 3.8vw, 2.75rem);
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 18px 0;
+    }
+
+    .subtitle {
+      font-size: 1.15rem;
+      line-height: 1.62;
+      color: var(--ink-soft);
+      max-width: 720px;
+      margin: 0 0 22px 0;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      align-items: center;
+    }
+
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+
+    /* Section Headings */
+    section.chapter {
+      margin-top: 56px;
+      padding-top: 28px;
+      border-top: 1px solid var(--border);
+      scroll-margin-top: 76px;
+    }
+
+    section.chapter:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .chapter-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--blue);
+      margin-bottom: 6px;
+    }
+
+    h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.55rem, 2.5vw, 1.95rem);
+      line-height: 1.26;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      margin: 0 0 18px 0;
+    }
+
+    h3 {
+      font-family: var(--font-serif);
+      font-size: 1.28rem;
+      line-height: 1.35;
+      color: var(--ink);
+      margin: 34px 0 12px 0;
+    }
+
+    p {
+      margin: 0 0 18px 0;
+      color: var(--ink-soft);
+      max-width: 720px;
+    }
+
+    strong { color: var(--ink); font-weight: 650; }
+
+    ul, ol {
+      margin: 0 0 20px 0;
+      padding-left: 24px;
+      max-width: 720px;
+      color: var(--ink-soft);
+    }
+
+    li { margin-bottom: 9px; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.87em;
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+      padding: 1.5px 6px;
+      border-radius: 5px;
+      color: var(--ink);
+    }
+
+    a { color: var(--blue); text-decoration-thickness: 1.5px; text-underline-offset: 2px; }
+    a:hover { color: #1E40AF; }
+
+    /* Rhetorical Question Lead-In */
+    .rhetorical {
+      margin: 26px 0 14px 0;
+      font-family: var(--font-serif);
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--ink);
+      max-width: 720px;
+    }
+
+    /* Callout Boxes */
+    .callout {
+      margin: 26px 0;
+      padding: 18px 22px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+      background: var(--surface);
+      max-width: 760px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .callout-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin: 0 0 8px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+    .callout.insight {
+      background: var(--surface-teal);
+      border-color: #99F6E4;
+      border-left-color: var(--teal);
+    }
+    .callout.insight .callout-title { color: var(--teal); }
+
+    .callout.caveat {
+      background: var(--surface-amber);
+      border-color: #FDE68A;
+      border-left-color: var(--amber);
+    }
+    .callout.caveat .callout-title { color: var(--amber); }
+
+    .callout.toy {
+      background: var(--surface-blue);
+      border-color: #BFDBFE;
+      border-left-color: var(--blue);
+    }
+    .callout.toy .callout-title { color: var(--blue); }
+
+    .callout.warning {
+      background: var(--surface-rose);
+      border-color: #FECACA;
+      border-left-color: var(--rose);
+    }
+    .callout.warning .callout-title { color: var(--rose); }
+
+    /* Badge Pills (Toy vs Real Data distinction — strict Wolfe rule!) */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      vertical-align: middle;
+    }
+    .badge-toy { background: var(--blue-soft); color: var(--blue); }
+    .badge-real { background: var(--teal-soft); color: var(--teal); }
+    .badge-warn { background: var(--amber-soft); color: var(--amber); }
+    .badge-red { background: var(--rose-soft); color: var(--rose); }
+
+    /* Equation + Interactive Symbol Decoder Card */
+    .eq-card {
+      margin: 26px 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-card);
+      max-width: 820px;
+    }
+
+    .eq-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .eq-hint {
+      font-size: 12px;
+      color: var(--blue);
+      background: var(--surface-blue);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .eq-display {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 18px 16px;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-serif);
+      font-size: 1.32rem;
+      line-height: 1.6;
+      color: var(--ink);
+    }
+
+    .sym {
+      display: inline-flex;
+      align-items: baseline;
+      padding: 2px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      background: #FFFFFF;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      transition: all 140ms ease;
+      font-family: var(--font-serif);
+      font-size: 1.18rem;
+      color: var(--ink);
+    }
+
+    .sym:hover {
+      border-color: var(--blue);
+      background: var(--surface-blue);
+      color: var(--blue);
+    }
+
+    .sym.active {
+      border-color: var(--blue);
+      background: var(--blue);
+      color: #FFFFFF;
+    }
+
+    .sym-op {
+      color: var(--ink-muted);
+      padding: 0 2px;
+      font-family: var(--font-serif);
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 4px;
+    }
+    .frac-num {
+      padding: 2px 8px 4px;
+      border-bottom: 1.5px solid var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .frac-den {
+      padding: 4px 8px 2px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .decoder-panel {
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: var(--surface-blue);
+      border: 1px solid #BFDBFE;
+      border-radius: var(--radius-sm);
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--ink-soft);
+      min-height: 76px;
+    }
+
+    .decoder-panel .dec-name {
+      font-weight: 700;
+      color: var(--blue);
+      margin-bottom: 4px;
+      font-size: 14.5px;
+    }
+
+    .decoder-panel .dec-meta {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      background: #FFFFFF;
+      border: 1px solid #DBEAFE;
+      padding: 1px 7px;
+      border-radius: 4px;
+      margin-left: 8px;
+    }
+
+    /* Figures & Diagrams */
+    figure.fig-card {
+      margin: 30px 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      max-width: 860px;
+    }
+
+    .fig-top {
+      padding: 12px 20px;
+      background: var(--surface-tint);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+
+    .fig-media {
+      padding: 18px;
+      background: #FFFFFF;
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .fig-media img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 6px;
+    }
+
+    figcaption {
+      padding: 14px 20px 18px;
+      background: var(--paper);
+      border-top: 1px solid var(--border);
+      font-size: 14px;
+      line-height: 1.62;
+      color: var(--ink-muted);
+    }
+
+    figcaption strong { color: var(--ink); }
+
+    /* Interactive Lab Containers */
+    .lab-card {
+      margin: 30px 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-card);
+      max-width: 860px;
+    }
+
+    .lab-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .lab-title {
+      font-family: var(--font-serif);
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 4px 0;
+    }
+
+    .lab-sub {
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--paper);
+      color: var(--ink-soft);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 140ms;
+      font-family: var(--font-sans);
+    }
+
+    .pill-btn:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+      background: var(--surface-blue);
+    }
+
+    .pill-btn.active {
+      background: var(--ink);
+      color: #FFFFFF;
+      border-color: var(--ink);
+    }
+
+    /* Interactive 4x4 Matrix Grid */
+    .matrix-layout {
+      display: grid;
+      grid-template-columns: minmax(250px, 1fr) minmax(280px, 1.15fr);
+      gap: 24px;
+      align-items: center;
+    }
+
+    .mat-grid {
+      display: grid;
+      grid-template-columns: 44px repeat(4, 1fr);
+      gap: 6px;
+      max-width: 320px;
+    }
+
+    .mat-head {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mat-cell {
+      height: 50px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 120ms;
+      user-select: none;
+    }
+
+    .mat-cell.diag {
+      background: #E2E8F0;
+      border-color: #CBD5E1;
+      color: var(--ink);
+      cursor: default;
+    }
+
+    .mat-cell.zero {
+      background: var(--surface-teal);
+      border-color: #99F6E4;
+      color: var(--teal);
+    }
+
+    .mat-cell.one {
+      background: var(--surface-rose);
+      border-color: #FCA5A5;
+      color: var(--rose);
+    }
+
+    .stat-box-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .stat-box {
+      padding: 13px 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--paper);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .stat-note {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    /* Sliders in 3-Gauge Sandbox */
+    .slider-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px 24px;
+      margin-bottom: 22px;
+    }
+
+    .ctrl-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      margin-bottom: 6px;
+    }
+
+    .ctrl-group label span {
+      font-family: var(--font-mono);
+      color: var(--blue);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    .gauge-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .gauge-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      background: var(--paper);
+    }
+
+    .gauge-bar-bg {
+      height: 8px;
+      background: #E5E7EB;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 8px;
+    }
+
+    .gauge-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 180ms ease, background 180ms ease;
+    }
+
+    .diagnosis-banner {
+      padding: 14px 18px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      font-size: 14.5px;
+      line-height: 1.55;
+      background: var(--surface-tint);
+    }
+
+    /* Clean Data Tables */
+    .table-wrap {
+      margin: 24px 0;
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-card);
+      max-width: 860px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 12px 14px;
+      background: var(--surface-tint);
+      border-bottom: 1.5px solid var(--border-strong);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      color: var(--ink-soft);
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr.highlight-row { background: var(--surface-teal); }
+    tbody tr.warn-row { background: var(--surface-rose); }
+
+    td.num, th.num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    /* Metric Range Summary Strip */
+    .metric-cards-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin: 24px 0;
+      max-width: 860px;
+    }
+
+    .mcard {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3.5px solid var(--blue);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
+    }
+    .mcard.bu { border-top-color: var(--amber); }
+    .mcard.v { border-top-color: var(--teal); }
+
+    .mcard-sym {
+      font-family: var(--font-serif);
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    .mcard-range {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+    }
+
+    .mcard p {
+      font-size: 13.8px;
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    /* Bibliography */
+    .bib-list {
+      list-style: none;
+      padding: 0;
+      margin: 20px 0 0 0;
+      max-width: 780px;
+    }
+
+    .bib-list li {
+      display: grid;
+      grid-template-columns: 38px 1fr;
+      gap: 8px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--ink-soft);
+    }
+
+    .bib-list li:last-child { border-bottom: none; }
+
+    .bib-num {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue);
+    }
+
+    footer {
+      margin-top: 64px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      max-width: 760px;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1020px) {
+      .shell {
+        grid-template-columns: 1fr;
+        gap: 0;
+        padding: 24px 18px 72px;
+      }
+      .toc-rail { display: none; }
+    }
+
+    @media (max-width: 700px) {
+      .matrix-layout, .slider-grid, .gauge-row, .metric-cards-3 {
+        grid-template-columns: 1fr;
+      }
+      .eq-display { font-size: 1.1rem; }
+      .sym { font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <div id="progress-bar" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#top" class="brand">
+        <span class="brand-dot"></span>
+        <span>SwarmScope &middot; Deep Visual Explainer</span>
+      </a>
+      <nav class="topbar-nav" aria-label="Quick navigation">
+        <a href="#setup">1. Mechanics</a>
+        <a href="#parallelism">2. Ceiling M*</a>
+        <a href="#vitals">3. Co, Bu, V</a>
+        <a href="#failures">4. Failures</a>
+        <a href="#control">5. 2&times;2 Control</a>
+        <a href="#landscape">6. Industry Map</a>
+        <a href="#bib">7. References</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="shell" id="top">
+    <!-- Sticky Left Rail Mini-TOC -->
+    <aside class="toc-rail" aria-label="Table of Contents">
+      <div class="toc-title">Reading Map</div>
+      <ul class="toc-list" id="toc-links">
+        <li><a href="#hook">0. Why Swarms Stall</a></li>
+        <li><a href="#setup">1. Inside a Coding Swarm</a></li>
+        <li><a href="#parallelism">2. Parallelism Ceiling M*</a></li>
+        <li><a href="#vitals">3. The Three Vital Signs</a></li>
+        <li><a href="#failures">4. Three Scaling Failures</a></li>
+        <li><a href="#control">5. Phase I &times; Phase II Control</a></li>
+        <li><a href="#landscape">6. 2025&ndash;2026 Industry Map</a></li>
+        <li><a href="#takeaways">7. Takeaways &amp; Citations</a></li>
+      </ul>
+      <div class="toc-meta">
+        <strong>Empirical Corpus</strong><br />
+        559 clean episodes (N = 1&rarr;1,000)<br />
+        + 203h real PyBot (15,704 PRs)<br />
+        4 model families &middot; 7 repos
+      </div>
+    </aside>
+
+    <!-- Main Essay -->
+    <main class="article">
+      <!-- HERO -->
+      <header class="hero">
+        <div class="kicker">First-Principles Research Guide &middot; Multi-Agent Systems</div>
+        <h1>SwarmScope: Why Coding-Agent Swarms Stall, and the Three Numbers That Predict It</h1>
+        <p class="subtitle">
+          A step-by-step guide to measuring, diagnosing, and stabilizing multi-agent software engineering
+          from 1 to 1,000 live agents &mdash; built from first principles, concrete toy numbers, and
+          real logged traces across seven codebases.
+        </p>
+        <div class="meta-strip">
+          <span class="meta-pill">~18 min read</span>
+          <span class="meta-pill">3 Interactive Labs</span>
+          <span class="meta-pill">7 Empirical Figures</span>
+          <span class="meta-pill">Repo HEAD <code>99da702</code></span>
+        </div>
+      </header>
+
+      <!-- ===================================================================
+           SECTION 0: OPENING HOOK & ROADMAP
+      =================================================================== -->
+      <section class="chapter" id="hook">
+        <div class="prose-col">
+          <p>
+            Over the past year, frontier AI labs have moved rapidly from single coding assistants to
+            fleets of dozens or hundreds of concurrent agents working inside one codebase. Cursor ran
+            hundreds of agents for a week to write over a million lines of Rust for a web browser from
+            scratch [1]. Anthropic reported tens of thousands of simultaneous internal agents working in
+            teams of ten or more, introducing a <em>Team Scaling Factor</em> to track how much faster
+            larger teams reach milestones [2, 3]. Paradigm burned over $75,000 testing up to 128 agents
+            on automated optimization, discovering that a single long-running agent hits a hard
+            <em>Solo Lock-In Cliff</em> around $20 of compute [4], while Hugging Face&rsquo;s
+            <em>Scaling Swarms</em> asked whether extra tokens buy more progress through cooperation or
+            through independent parallel trials [5].
+          </p>
+
+          <p>
+            Yet every one of these reports hits the same practical wall: <strong>adding more agents does
+            not reliably make a coding team faster</strong>. Cursor found that equal peers sharing a lock
+            file slowed to the speed of two or three agents [1]. Anthropic observed agent teams bogging
+            down in procedural memos and version-check paperwork [3]. Paradigm saw a clean 4-agent relay
+            ($400) beat a chatty 128-agent swarm ($3,481) [4]. And UC Berkeley&rsquo;s MAST audit of
+            1,600+ multi-agent traces documented unconstrained failure rates between 41% and 86% [6].
+          </p>
+
+          <p>
+            Here is the measurement gap <strong>SwarmScope</strong> tries to close. Outcome metrics
+            (like final solve rate or Team Scaling Factor) only tell you <em>after</em> a run finishes
+            that money was wasted. Post-hoc failure taxonomies tell you what went wrong in the autopsy.
+            Neither gives you a <strong>real-time physical gauge</strong> &mdash; something like a
+            network router&rsquo;s packet-loss and queue-depth counters &mdash; that tells you
+            <em>why</em> a live coding swarm is jamming and <em>which knob</em> will fix it.
+          </p>
+
+          <div class="callout insight">
+            <div class="callout-title">Roadmap of This Guide</div>
+            <p>
+              We will build the entire <strong>SwarmScope</strong> framework from the ground up with no
+              skipped steps. First, we look inside a live coding swarm and explain how we simulate up to
+              1,000 agents causally without lookahead. Second, we derive a repository&rsquo;s natural
+              parallelism ceiling (<code>M*</code>) using an interactive 4&times;4 matrix. Third, we
+              unpack our three minimal state variables &mdash; <strong>Contention (<code>Co</code>)</strong>,
+              <strong>Bureaucracy (<code>Bu</code>)</strong>, and <strong>Verification Balance
+              (<code>V</code>)</strong> &mdash; with toy worked examples before real logged runs. Fourth,
+              we examine the three scaling failures they expose from <code>N = 1</code> to
+              <code>N = 1,000</code>, test our two-phase rescue (<code>--shuffle-backlog</code> &times;
+              <code>TCP-Swarm v3</code>), and map everything honestly onto 2025&ndash;2026 industry swarm
+              findings.
+            </p>
+          </div>
+        </div>
+
+        <figure class="fig-card">
+          <div class="fig-top">
+            <span>Figure 0 &middot; High-Level System Architecture</span>
+            <span class="badge badge-real">SwarmScope Overview</span>
+          </div>
+          <div class="fig-media">
+            <img src="./assets/fig0_overview.jpg" alt="SwarmScope 3-stage architecture: asynchronous agent swarm feeding three orthogonal gauges Co, Bu, V into closed-loop TCP-Swarm backpressure control" />
+          </div>
+          <figcaption>
+            <strong>The closed-loop view of a coding-agent swarm.</strong> Left: <em>N</em> asynchronous
+            agents coordinate on a shared message board and open pull requests (PRs) against shared
+            files (effective module count <em>M</em><sub>eff</sub>). Center: three continuous-time
+            gauges track file overlap (<code>Co</code>), inbox overload (<code>Bu</code>), and
+            verification throughput (<code>V</code>). Right: a closed-loop controller
+            (<code>TCP-Swarm</code>) reads only those three numbers and adjusts work-in-progress caps,
+            chat channels, file leases, and stale-PR cleanup.
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- ===================================================================
+           SECTION 1: PREREQUISITES & FIRST-PRINCIPLES SETUP
+      =================================================================== -->
+      <section class="chapter" id="setup">
+        <div class="chapter-tag">Chapter 1 &middot; First-Principles Setup</div>
+        <h2>What Actually Happens Inside a Coding-Agent Swarm?</h2>
+
+        <div class="prose-col">
+          <p>
+            Before introducing a single equation, let us make concrete what a &ldquo;coding-agent
+            swarm&rdquo; actually is in software. Forget science-fiction metaphors. In SwarmScope, a
+            swarm is simply <strong><code>N</code> independent LLM agents</strong> (from
+            <code>N = 1</code> up to <code>N = 1,000</code>) working concurrently on the
+            <strong>same Git repository</strong> to fix a real backlog of failing bugs.
+          </p>
+
+          <p>Every agent interacts with the shared workspace through standard engineering tools:</p>
+          <ul>
+            <li><strong>Issue discovery:</strong> <code>list_issues</code> and <code>read_issue</code> show open bug reports (symptom descriptions, never hidden grading tests).</li>
+            <li><strong>Isolated code editing:</strong> Each agent gets its own Git worktree (created lazily in RAM under <code>/dev/shm</code> only when the agent first edits a file, so 1,000 idle or reading agents do not exhaust disk space).</li>
+            <li><strong>Pull Requests (PRs) &amp; Two-Stage CI:</strong> When an agent calls <code>open_pr</code>, the harness runs <strong>Stage-1 Base CI</strong> (the repository&rsquo;s existing test suite on the PR&rsquo;s branch to check for regressions). If Stage-1 passes and peer review approves (<code>R = 1</code> distinct non-author review in swarm modes), <strong>Stage-2 Integration CI</strong> rebases onto the current <code>main</code> branch and merges &mdash; or rejects the PR with a merge conflict if another agent already edited the same lines.</li>
+            <li><strong>Communication board:</strong> Agents can post to shared channels (<code>#general</code> or split module channels) or message a lead coordinator in orchestrator mode. Every agent has a bounded inbox window of <code>B = 1,500</code> tokens per turn; unread messages past that budget spill over.</li>
+          </ul>
+        </div>
+
+        <!-- Inline SVG Diagram #1: PR Lifecycle -->
+        <figure class="fig-card">
+          <div class="fig-top">
+            <span>Diagram 1 &middot; Lifecycle of One Agent Turn and One Pull Request</span>
+            <span class="badge badge-real">Codebase: runtime.py &amp; forge.py</span>
+          </div>
+          <div class="fig-media">
+            <svg viewBox="0 0 820 275" width="820" height="275" role="img" aria-label="End-to-end lifecycle of an agent turn from issue board through lazy git worktree, Stage-1 CI, peer review, Stage-2 merge, and out-of-sandbox grading">
+              <defs>
+                <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#52525B"/>
+                </marker>
+                <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#B91C1C"/>
+                </marker>
+                <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+                </marker>
+              </defs>
+
+              <!-- Background phase bands -->
+              <rect x="10" y="12" width="235" height="248" rx="10" fill="#F0F5FF" stroke="#BFDBFE"/>
+              <text x="24" y="34" font-size="12" font-weight="700" fill="#1D4ED8">1. DISCOVER &amp; EDIT</text>
+
+              <rect x="260" y="12" width="335" height="248" rx="10" fill="#F0FDFA" stroke="#99F6E4"/>
+              <text x="274" y="34" font-size="12" font-weight="700" fill="#0F766E">2. VERIFY &amp; INTEGRATE (SHARED FORGE)</text>
+
+              <rect x="610" y="12" width="200" height="248" rx="10" fill="#FAF9F6" stroke="#D1CDC2"/>
+              <text x="624" y="34" font-size="12" font-weight="700" fill="#3F3F46">3. FINAL GRADING</text>
+
+              <!-- Step 1 box -->
+              <rect x="26" y="54" width="203" height="62" rx="8" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+              <text x="127" y="79" text-anchor="middle" font-size="13.5" font-weight="700" fill="#18181B">Issue &amp; Chat Board</text>
+              <text x="127" y="99" text-anchor="middle" font-size="12" fill="#52525B">list_issues / read_inbox</text>
+
+              <!-- Step 2 box -->
+              <rect x="26" y="154" width="203" height="72" rx="8" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+              <text x="127" y="179" text-anchor="middle" font-size="13.5" font-weight="700" fill="#18181B">Lazy Git Worktree</text>
+              <text x="127" y="199" text-anchor="middle" font-size="12" fill="#52525B">/dev/shm clone on 1st edit</text>
+              <text x="127" y="215" text-anchor="middle" font-size="12" fill="#1D4ED8" font-weight="600">calls open_pr()</text>
+
+              <line x1="127" y1="116" x2="127" y2="150" stroke="#52525B" stroke-width="1.8" marker-end="url(#arr)"/>
+
+              <!-- Stage 1 CI -->
+              <rect x="278" y="54" width="142" height="70" rx="8" fill="#FFFFFF" stroke="#5EEAD4" stroke-width="1.5"/>
+              <text x="349" y="78" text-anchor="middle" font-size="13.5" font-weight="700" fill="#18181B">Stage-1 Base CI</text>
+              <text x="349" y="96" text-anchor="middle" font-size="12" fill="#52525B">real pytest suite</text>
+              <text x="349" y="113" text-anchor="middle" font-size="12" fill="#0F766E">+4.0s virtual lag</text>
+
+              <!-- Peer Review -->
+              <rect x="440" y="54" width="138" height="70" rx="8" fill="#FFFFFF" stroke="#5EEAD4" stroke-width="1.5"/>
+              <text x="509" y="78" text-anchor="middle" font-size="13.5" font-weight="700" fill="#18181B">Peer Review</text>
+              <text x="509" y="96" text-anchor="middle" font-size="12" fill="#52525B">R = 1 non-author</text>
+              <text x="509" y="113" text-anchor="middle" font-size="12" fill="#52525B">approve / request</text>
+
+              <!-- Stage 2 Merge -->
+              <rect x="332" y="160" width="218" height="66" rx="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+              <text x="441" y="185" text-anchor="middle" font-size="13.5" font-weight="700" fill="#18181B">Stage-2 Integration</text>
+              <text x="441" y="203" text-anchor="middle" font-size="12" fill="#52525B">Rebase onto HEAD &amp; merge</text>
+              <text x="441" y="218" text-anchor="middle" font-size="12" fill="#B91C1C">Conflict &rarr; rebase fail / waste!</text>
+
+              <!-- Arrows -->
+              <path d="M 229 186 L 266 186 L 266 89 L 274 89" fill="none" stroke="#52525B" stroke-width="1.8" marker-end="url(#arr)"/>
+              <line x1="420" y1="89" x2="436" y2="89" stroke="#52525B" stroke-width="1.8" marker-end="url(#arr)"/>
+              <path d="M 509 124 L 509 144 L 441 144 L 441 156" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+              <!-- Final Grade -->
+              <rect x="626" y="74" width="168" height="132" rx="8" fill="#FFFFFF" stroke="#A1A1AA" stroke-width="1.5"/>
+              <text x="710" y="99" text-anchor="middle" font-size="13.5" font-weight="700" fill="#18181B">Blind Evaluator</text>
+              <text x="710" y="120" text-anchor="middle" font-size="12" fill="#52525B">Hidden F2P bug tests</text>
+              <text x="710" y="138" text-anchor="middle" font-size="12" fill="#52525B">+ full base regressions</text>
+              <line x1="644" y1="152" x2="776" y2="152" stroke="#E5E2D9"/>
+              <text x="710" y="172" text-anchor="middle" font-size="12" font-weight="700" fill="#0F766E">Strict Solves (0/1)</text>
+              <text x="710" y="191" text-anchor="middle" font-size="12" font-weight="600" fill="#1D4ED8">Partial Credit [0,1]</text>
+
+              <path d="M 550 193 L 592 193 L 592 140 L 622 140" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+            </svg>
+          </div>
+          <figcaption>
+            <strong>Real code, real Git merges, blind grading.</strong> Nothing about the code edits or
+            test execution is mocked: every PR carries a real Git diff checked against real
+            <code>pytest</code> suites, and final strict bug solves are graded out-of-sandbox against
+            hidden Fail-to-Pass (F2P) tests after the run ends.
+          </figcaption>
+        </figure>
+
+        <div class="prose-col">
+          <div class="rhetorical">Wait &mdash; how do you run 1,000 live LLM agents on 8 GPUs without faking concurrency?</div>
+
+          <p>
+            This is a crucial experimental question, and reviewers rightly press on it. If you only have
+            8 A100 GPUs (or an API rate limit), you cannot literally query 1,000 independent model
+            replicas in the same millisecond. A naive workaround is to loop through agents 1 through
+            1,000 in shuffled round-robin order. <strong>Why does naive round-robin break science?</strong>
+            Because Agent 500 might finish its turn and merge a PR <em>before</em> Agent 12 even wakes
+            up, letting Agent 12 see a future event that had not yet happened in parallel time. That is
+            <em>lookahead bias</em>.
+          </p>
+
+          <p>
+            To solve this cleanly, SwarmScope uses a classic technique from distributed systems: the
+            <strong>Chandy&ndash;Misra&ndash;Bryant (CMB) causal virtual clock</strong> [8]
+            (implemented in <code>src/swarmscope/runtime.py:L1304&ndash;1430</code>). Each LLM turn has
+            a virtual duration proportional to its actual completion length:
+          </p>
+
+          <p style="font-family: var(--font-mono); font-size: 14.5px; background: var(--surface); border: 1px solid var(--border); padding: 12px 16px; border-radius: 8px;">
+            &Delta;t<sub>LLM</sub> = 1.0s + (completion_tokens / 60 tok/s) &nbsp;&nbsp;|&nbsp;&nbsp; t<sub>safe</sub> = min<sub>a &isin; in-flight</sub> (t<sub>start,a</sub> + 1.0s)
+          </p>
+
+          <p>
+            In other words: while a batch of LLM calls is running concurrently on our vLLM server, the
+            simulator computes a <strong>safe horizon <code>t<sub>safe</sub></code></strong> &mdash; the
+            earliest timestamp at which <em>any</em> still-thinking agent could possibly finish. Tool
+            calls, PR opens, CI verdicts (delivered at <code>t<sub>open</sub> + 4.0s</code>), and board
+            messages are committed to the shared Git forge <strong>strictly in timestamp order up to
+            <code>t<sub>safe</sub></code></strong>. No agent can ever observe an event from its own
+            future.
+          </p>
+        </div>
+
+        <!-- Inline SVG Diagram #2: CMB Virtual Clock vs Naive Shuffling -->
+        <figure class="fig-card">
+          <div class="fig-top">
+            <span>Diagram 2 &middot; Why Naive Round-Robin Leaks Future Events, and How CMB <code>t<sub>safe</sub></code> Prevents It</span>
+            <span class="badge badge-real">Codebase: runtime.py:L1304&ndash;1430</span>
+          </div>
+          <div class="fig-media">
+            <svg viewBox="0 0 820 230" width="820" height="230" role="img" aria-label="Comparison of naive round-robin scheduling causing lookahead bias versus Chandy-Misra-Bryant causal safe horizon committing events strictly in timestamp order">
+              <!-- Left: Naive Round-Robin -->
+              <rect x="10" y="10" width="388" height="210" rx="10" fill="#FEF2F2" stroke="#FCA5A5"/>
+              <text x="26" y="34" font-size="13" font-weight="700" fill="#B91C1C">Naive Shuffled Round-Robin (Lookahead Bias)</text>
+
+              <!-- Time axis left -->
+              <line x1="30" y1="185" x2="375" y2="185" stroke="#A1A1AA" stroke-width="1.5"/>
+              <text x="35" y="203" font-size="12" fill="#63636E">t = 0s</text>
+              <text x="195" y="203" font-size="12" fill="#63636E">t = 4s</text>
+              <text x="330" y="203" font-size="12" fill="#63636E">t = 12s</text>
+
+              <!-- Agent A runs first, finishes late at t=11s -->
+              <text x="26" y="68" font-size="12" font-weight="600" fill="#3F3F46">Agent A (slow)</text>
+              <rect x="35" y="76" width="290" height="26" rx="5" fill="#FCA5A5" stroke="#B91C1C"/>
+              <text x="180" y="93" text-anchor="middle" font-size="12" font-weight="600" fill="#7F1D1D">Thinks 0s &rarr; 11s, commits PR immediately!</text>
+
+              <!-- Agent B runs second, starts at t=0s but sees t=11s commit -->
+              <text x="26" y="128" font-size="12" font-weight="600" fill="#3F3F46">Agent B (fast)</text>
+              <rect x="35" y="136" width="110" height="26" rx="5" fill="#FFFFFF" stroke="#B91C1C" stroke-dasharray="4 3"/>
+              <text x="90" y="153" text-anchor="middle" font-size="12" fill="#B91C1C">Wakes at t=0s</text>
+              <path d="M 320 102 C 320 148, 175 148, 150 148" fill="none" stroke="#B91C1C" stroke-width="1.8" stroke-dasharray="4 2" marker-end="url(#arr-red)"/>
+              <text x="242" y="168" text-anchor="middle" font-size="12" font-weight="700" fill="#B91C1C">Sees t=11s PR from the future!</text>
+
+              <!-- Right: CMB Causal Horizon -->
+              <rect x="422" y="10" width="388" height="210" rx="10" fill="#F0FDFA" stroke="#5EEAD4"/>
+              <text x="438" y="34" font-size="13" font-weight="700" fill="#0F766E">CMB Virtual Clock (Zero-Lookahead Barrier)</text>
+
+              <!-- Time axis right -->
+              <line x1="442" y1="185" x2="788" y2="185" stroke="#A1A1AA" stroke-width="1.5"/>
+              <text x="447" y="203" font-size="12" fill="#63636E">t = 0s</text>
+              <text x="580" y="203" font-size="12" font-weight="700" fill="#0F766E">t_safe = 5s</text>
+              <text x="740" y="203" font-size="12" fill="#63636E">t = 12s</text>
+
+              <!-- Vertical safe horizon -->
+              <line x1="600" y1="52" x2="600" y2="185" stroke="#0F766E" stroke-width="2" stroke-dasharray="5 3"/>
+
+              <!-- Agent A queued -->
+              <text x="438" y="68" font-size="12" font-weight="600" fill="#3F3F46">Agent A (slow)</text>
+              <rect x="447" y="76" width="290" height="26" rx="5" fill="#FFFFFF" stroke="#0F766E"/>
+              <text x="592" y="93" text-anchor="middle" font-size="12" fill="#0F766E">Finishes at t=11s &rarr; buffered in event heap</text>
+
+              <!-- Agent B commits at t=4s -->
+              <text x="438" y="128" font-size="12" font-weight="600" fill="#3F3F46">Agent B (fast)</text>
+              <rect x="447" y="136" width="120" height="26" rx="5" fill="#CCFBF1" stroke="#0F766E" stroke-width="1.5"/>
+              <text x="507" y="153" text-anchor="middle" font-size="12" font-weight="700" fill="#0F766E">Commits at t=4s</text>
+              <text x="688" y="153" text-anchor="middle" font-size="12" fill="#0F766E">Committed strictly &le; t_safe</text>
+            </svg>
+          </div>
+          <figcaption>
+            <strong>Strict causal ordering on finite GPUs.</strong> Left: sequential round-robin commits
+            slow Agent A&rsquo;s <code>t = 11s</code> edit before fast Agent B takes its <code>t = 0s</code>
+            turn, leaking future state. Right: the Chandy&ndash;Misra&ndash;Bryant event heap holds Agent
+            A&rsquo;s commit until virtual time reaches <code>t = 11s</code>, committing only events up to
+            <code>t<sub>safe</sub></code>.
+          </figcaption>
+        </figure>
+
+        <div class="prose-col">
+
+          <div class="callout caveat">
+            <div class="callout-title">Empirical Equivalence Check (Check A &middot; Real Wall-Clock vs. Virtual DES)</div>
+            <p>
+              Did this virtual clock distort swarm behavior? Across <strong>8 paired episodes (16 runs
+              total)</strong> comparing true concurrent wall-clock API execution against CMB virtual-async
+              DES on the same benchmark, active contention <code>Co</code> matched within
+              <strong>1.2%</strong> (<code>1.922</code> wall vs. <code>1.898</code> DES) and verification
+              balance <code>V</code> matched within <strong>1.7%</strong> (<code>0.878</code> vs.
+              <code>0.863</code>). Smaller-sample absolute counts (<code>n_solved</code>,
+              <code>merge_rate</code>) showed expected stochastic run-to-run variance (~19&ndash;25%),
+              confirmed in Figure 7(c) below.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           SECTION 2: ARCHITECTURAL PARALLELISM CEILING M* AND HERDING M_OBS
+      =================================================================== -->
+      <section class="chapter" id="parallelism">
+        <div class="chapter-tag">Chapter 2 &middot; Repository Geometry</div>
+        <h2>The Hidden Speed Limit: Parallelism Ceiling (<code>M*</code>) vs. Herding (<code>M<sub>obs</sub></code>)</h2>
+
+        <div class="prose-col">
+          <p>
+            Before blaming an LLM for failing to scale, ask a simpler physical question:
+            <strong>how many genuinely independent work lanes does the repository contain?</strong>
+            Suppose a repository has 26 bugs, and 24 of them require editing the same core file
+            (<code>peewee.py</code>). Even 32 superhuman engineers will collide if they open PRs
+            simultaneously on that single file. Now compare that with a modular ETL library like
+            <code>petl</code>, where 30 bugs are spread neatly across 25 separate transform modules.
+          </p>
+
+          <p>
+            Counting files alone is not enough, because two files might always be edited together in the
+            same bug fix, or ten bugs might all pile into one hub file while five peripheral files have
+            one bug each. We need an <strong>effective number of independent lanes</strong>.
+          </p>
+
+          <div class="rhetorical">Where does this formula come from? Ecology, surprisingly enough.</div>
+
+          <p>
+            In 2012, mathematicians Tom Leinster and Christina Cobbold [7] solved an identical problem
+            in biodiversity: if a forest contains 10 beetle species that are 99% genetically identical,
+            does it really have &ldquo;10 species&rdquo; of diversity? No &mdash; you have to discount
+            species by their pairwise similarity matrix <code>Z</code>. In SwarmScope, our &ldquo;species&rdquo;
+            are the <code>K</code> gold bug patches (or active open PRs), and two patches are &ldquo;similar&rdquo;
+            if their touched file sets overlap: <code>A<sub>ij</sub> = 1</code> if bug <code>i</code>
+            and bug <code>j</code> share at least one file, and <code>0</code> otherwise (with
+            <code>A<sub>ii</sub> = 1</code> on the diagonal).
+          </p>
+        </div>
+
+        <!-- INTERACTIVE LAB #1: 4x4 CONFLICT MATRIX -->
+        <div class="lab-card" id="lab-mstar">
+          <div class="lab-header">
+            <div>
+              <div class="lab-title">Interactive Toy Lab 1: See How File Overlap Sets the Ceiling <code>M*</code></div>
+              <p class="lab-sub">
+                <span class="badge badge-toy">Toy Teaching Example</span>
+                &nbsp;4 bugs (<code>K = 4</code>). Click a preset repo &mdash; or tap any off-diagonal cell in the <code>4 &times; 4</code> matrix <code>A</code> to toggle whether two bugs touch a shared file.
+              </p>
+            </div>
+          </div>
+
+          <div class="btn-row" id="mat-presets">
+            <button class="pill-btn active" data-preset="modular">Modular Repo (4 disjoint files)</button>
+            <button class="pill-btn" data-preset="pairs">Two Coupled Modules (2 pairs)</button>
+            <button class="pill-btn" data-preset="hub">Hub-and-Spoke (3 on core.py)</button>
+            <button class="pill-btn" data-preset="monolith">Monolith (all 4 on core.py)</button>
+          </div>
+
+          <div class="matrix-layout">
+            <div>
+              <div style="font-size: 12.5px; font-weight: 700; color: var(--ink-muted); margin-bottom: 8px;">
+                Overlap Matrix <code>A</code> <span style="font-weight:400;">(shape <code>4 &times; 4</code>, symmetric)</span>
+              </div>
+              <div class="mat-grid" id="mat-grid"></div>
+              <div style="font-size: 12px; color: var(--ink-muted); margin-top: 8px;">
+                <span style="color: var(--teal); font-weight: 700;">0</span> = disjoint files &nbsp;&middot;&nbsp;
+                <span style="color: var(--rose); font-weight: 700;">1</span> = shared file (conflict!)
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size: 13.5px; color: var(--ink-soft); margin-bottom: 10px;" id="mat-explain"></div>
+              <div class="stat-box-grid">
+                <div class="stat-box">
+                  <div class="stat-label">Total Ones &Sigma; A<sub>ij</sub></div>
+                  <div class="stat-val" id="mat-sum">4</div>
+                  <div class="stat-note">min = 4, max = 16</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">Parallelism Ceiling M*</div>
+                  <div class="stat-val" id="mat-mstar" style="color: var(--teal);">4.00</div>
+                  <div class="stat-note">K&sup2; / &Sigma; A<sub>ij</sub> &isin; [1, 4]</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">If 4 PRs Open Together</div>
+                  <div class="stat-val" id="mat-co" style="color: var(--blue);">1.00</div>
+                  <div class="stat-note">Contention Co = 4 / M*</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- EQUATION CARD #1: M* AND M_OBS -->
+        <div class="eq-card">
+          <div class="eq-header">
+            <span>Exact Equations &middot; Architectural Ceiling vs. Observed Spread</span>
+            <span class="eq-hint">Click any symbol to decode it</span>
+          </div>
+          <div class="eq-display">
+            <button class="sym active" data-dec="mstar_m">M*</button>
+            <span class="sym-op">=</span>
+            <span class="frac">
+              <span class="frac-num"><button class="sym" data-dec="mstar_k">K&sup2;</button></span>
+              <span class="frac-den">
+                <span class="sym-op">&Sigma;<sub>i,j=1..K</sub></span>
+                <button class="sym" data-dec="mstar_a">A<sub>ij</sub></button>
+              </span>
+            </span>
+            <span class="sym-op" style="margin: 0 18px;">|</span>
+            <button class="sym" data-dec="mobs_m">M<sub>obs</sub></button>
+            <span class="sym-op">=</span>
+            <span class="frac">
+              <span class="frac-num">1</span>
+              <span class="frac-den">
+                <span class="sym-op">&Sigma;<sub>f</sub></span>
+                <button class="sym" data-dec="mobs_p">p<sub>f</sub>&sup2;</button>
+              </span>
+            </span>
+          </div>
+          <div class="decoder-panel" id="dec-mstar">
+            <div class="dec-name">M* &mdash; Architectural Parallelism Ceiling <span class="dec-meta">scalar &isin; [1, K]</span></div>
+            Effective number of conflict-free parallel coding lanes inherent in the repository&rsquo;s <em>K</em> gold bug patches. Computed once offline from ground-truth diffs (<code>swesweep_adapter.py:L150</code>). If all <em>K</em> bugs touch disjoint files, <code>M* = K</code>; if all touch one monolith file, <code>M* = 1</code>.
+          </div>
+        </div>
+
+        <div class="prose-col">
+          <p>
+            <strong>In other words:</strong> <code>M*</code> measures how much parallelism the
+            <em>codebase allows</em> in principle, while <code>M<sub>obs</sub></code> (the inverse
+            Herfindahl&ndash;Hirschman index over file share <code>p<sub>f</sub></code> across opened
+            PRs, <code>metrics.py:L29</code>) measures how much parallelism the <em>agents actually
+            use</em> in practice.
+          </p>
+
+          <p>
+            If a repository has <code>M* = 23.3</code> independent lanes, yet 1,000 agents pile onto a
+            single file so that <code>M<sub>obs</sub> = 1.03</code>, the failure is not the codebase
+            &mdash; it is <strong>behavioral herding</strong>. Let us check our real logged repositories.
+          </p>
+        </div>
+
+        <!-- REAL REPO COUPLING LADDER TABLE -->
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Benchmark Pack <span class="badge badge-real">Real Repos</span></th>
+                <th class="num">Bugs (K)</th>
+                <th class="num">Base Tests</th>
+                <th class="num">Ceiling M*</th>
+                <th>Architectural Coupling Structure</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>peewee</strong> (Python ORM)</td>
+                <td class="num">26</td>
+                <td class="num">~950</td>
+                <td class="num"><strong>1.80</strong></td>
+                <td>Tight monolith: most fixes converge on a single huge <code>peewee.py</code> core.</td>
+              </tr>
+              <tr>
+                <td><strong>datamodel-codegen</strong></td>
+                <td class="num">20</td>
+                <td class="num">~1,100</td>
+                <td class="num"><strong>3.40</strong></td>
+                <td>Coupled parser &amp; codegen pipeline with shared core templates.</td>
+              </tr>
+              <tr>
+                <td><strong>pydash</strong> (Lodash for Python)</td>
+                <td class="num">29</td>
+                <td class="num">1,869</td>
+                <td class="num"><strong>4.20</strong></td>
+                <td>Zipfian hub-and-spoke: several utility modules plus shared helpers.</td>
+              </tr>
+              <tr>
+                <td><strong>petl</strong> (ETL Tables)</td>
+                <td class="num">30</td>
+                <td class="num">~1,300</td>
+                <td class="num"><strong>19.60</strong></td>
+                <td>Highly modular: bugs spread across ~25 independent transform files.</td>
+              </tr>
+              <tr class="highlight-row">
+                <td><strong>Monorepo-Active5</strong> (5 packages)</td>
+                <td class="num">127</td>
+                <td class="num">11,740</td>
+                <td class="num"><strong>23.27</strong></td>
+                <td>Joint 5-package Python monorepo built to stress-test <code>N = 1 &rarr; 1,000</code> live agents.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- FIGURE 1: NATURAL COUPLING LADDER & HERDING -->
+        <figure class="fig-card">
+          <div class="fig-top">
+            <span>Figure 1 &middot; Natural Coupling Ladder &amp; Herding Collapse</span>
+            <span class="badge badge-real">Real Logged Runs &middot; SwarmScope-Real v3</span>
+          </div>
+          <div class="fig-media">
+            <img src="./assets/fig1_coupling_herding.png" alt="Panel A: strict bug solve rate vs swarm size N for peewee, pydash, and petl compared to Best-of-K solo. Panel B: observed module spread M_obs vs architectural ceiling M* showing severe herding below the diagonal." />
+          </div>
+          <figcaption>
+            <strong>Codebase coupling sets the ceiling; herding wastes it.</strong>
+            <strong>(A)</strong> With frontier <code>claude-haiku-5-5</code> on matched horizons, the
+            modular repo <code>petl</code> (<code>M* = 19.6</code>, green) scales cleanly from
+            <code>11.7%</code> solo to <strong><code>70.0%</code> (21/30 bugs)</strong> at
+            <code>N = 32</code>, far above Best-of-4 solo (<code>20.0%</code>). In contrast, coupled
+            <code>peewee</code> (<code>M* = 1.8</code>, orange) flattens early at <code>34.6%</code>
+            (9/26). <strong>(B)</strong> Plotting realized spread <code>M<sub>obs</sub></code> against
+            <code>M*</code> reveals a stark gap: smaller open-weights swarms (green squares,
+            <code>Qwen3-Coder-30B-A3B</code>) collapse near <code>M<sub>obs</sub> &approx; 1.0</code>
+            even when <code>M* = 23.3</code>.
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- ===================================================================
+           SECTION 3: THE THREE MINIMAL VITAL SIGNS (Co, Bu, V)
+      =================================================================== -->
+      <section class="chapter" id="vitals">
+        <div class="chapter-tag">Chapter 3 &middot; Core Theory &amp; Definitions</div>
+        <h2>The Three Minimal Vital Signs: <code>Co</code>, <code>Bu</code>, and <code>V</code></h2>
+
+        <div class="prose-col">
+          <p>
+            When people try to instrument a multi-agent system, they often log dozens of metrics:
+            message counts, average PR age, conflict count, token rate, retry count, queue length. Most
+            of these move together and confuse rather than clarify.
+          </p>
+
+          <p>
+            Think instead about the three distinct <strong>physical bottlenecks</strong> inside any
+            shared-workspace coding swarm: (1) <strong>where edits land</strong> in the codebase,
+            (2) <strong>how much chatter</strong> floods an agent&rsquo;s context window, and
+            (3) <strong>whether verification keeps pace</strong> with code generation. That gives us
+            three dimensionless, continuous-time gauges &mdash; each answering one orthogonal question:
+          </p>
+        </div>
+
+        <div class="metric-cards-3">
+          <div class="mcard">
+            <div class="mcard-sym">Co(t) &mdash; Contention</div>
+            <div class="mcard-range">Range: [1, WIP] active &middot; 0 idle</div>
+            <p><strong>Are agents colliding on the same files?</strong> Equals <code>1.0</code> when every open PR touches disjoint files; climbs toward <code>WIP</code> when everyone piles onto one file.</p>
+          </div>
+          <div class="mcard bu">
+            <div class="mcard-sym">Bu(t) &mdash; Bureaucracy</div>
+            <div class="mcard-range">Range: [0, &infin;) &middot; &gt;1.0 = overflow</div>
+            <p><strong>Are agents drowning in unread coordination messages?</strong> Ratio of unread inbox tokens to the 1,500-token budget, preserving orchestrator bottlenecks via <code>max(p90, orch)</code>.</p>
+          </div>
+          <div class="mcard v">
+            <div class="mcard-sym">V(t) &mdash; Verification</div>
+            <div class="mcard-range">Range: (0, &infin;) &middot; 1.0 = balanced</div>
+            <p><strong>Are CI and peer reviews keeping up with incoming PRs?</strong> Smoothed ratio of verification credit rate to PR arrival rate. Below <code>0.80</code> signals verification starvation.</p>
+          </div>
+        </div>
+
+        <!-- AXIS 1: CONTENTION -->
+        <div class="prose-col">
+          <h3>3.1 Contention Ratio <code>Co(t)</code>: Measuring Active File Collisions</h3>
+          <p>
+            Suppose <code>WIP(t) = |W(t)|</code> pull requests are currently open in the merge queue at
+            virtual time <code>t</code>. Build the exact same pairwise file-overlap matrix
+            <code>A<sub>pq</sub> = 1[F(p) &cap; F(q) &ne; &empty;]</code> (with <code>A<sub>pp</sub> = 1</code>)
+            over the <em>active open PRs</em> <code>W(t)</code>, compute their active effective
+            parallelism <code>M<sub>eff</sub><sup>active</sup>(t)</code>, and divide:
+          </p>
+        </div>
+
+        <div class="eq-card">
+          <div class="eq-header">
+            <span>Axis 1 &middot; Contention Ratio (<code>metrics.py:L38&ndash;100</code>)</span>
+            <span class="eq-hint">Click any symbol to decode it</span>
+          </div>
+          <div class="eq-display">
+            <button class="sym active" data-dec="co_co">Co(t)</button>
+            <span class="sym-op">=</span>
+            <span class="frac">
+              <span class="frac-num"><button class="sym" data-dec="co_wip">WIP(t)</button></span>
+              <span class="frac-den"><button class="sym" data-dec="co_meff">M<sub>eff</sub><sup>active</sup>(t)</button></span>
+            </span>
+            <span class="sym-op">=</span>
+            <span class="frac">
+              <span class="frac-num">1</span>
+              <span class="frac-den"><button class="sym" data-dec="co_wip">WIP(t)</button></span>
+            </span>
+            <span class="sym-op">&Sigma;<sub>p,q &isin; W(t)</sub></span>
+            <button class="sym" data-dec="co_a">A<sub>pq</sub></button>
+            <span class="sym-op">=</span>
+            <span>1 +</span>
+            <button class="sym" data-dec="co_dbar">d&#772;<sub>conflict</sub>(t)</button>
+          </div>
+          <div class="decoder-panel" id="dec-co">
+            <div class="dec-name">Co(t) &mdash; Active Contention Ratio <span class="dec-meta">range [1, WIP] when WIP &ge; 1</span></div>
+            Measures the average number of open PRs competing for the same file lane at time <em>t</em>. Notice the algebra collapses to <strong>1 plus the average number of other open PRs colliding with each PR</strong> (<code>d&#772;<sub>conflict</sub></code>). That gives an instant mental picture!
+          </div>
+        </div>
+
+        <div class="prose-col">
+          <div class="callout toy">
+            <div class="callout-title"><span class="badge badge-toy">Toy Example</span> Three Snapshots With 6 Open PRs</div>
+            <ul>
+              <li><strong>Laminar (zero overlap):</strong> 6 PRs touch 6 distinct files. Every PR has <code>0</code> conflicting peers, so <code>Co = 1 + 0 = 1.0</code>. All 6 can merge cleanly (merge yield ceiling <code>1 / 1.0 = 100%</code>).</li>
+              <li><strong>Moderate collision:</strong> 6 PRs pair up onto 3 files (2 PRs per file). Each PR collides with 1 peer, so <code>Co = 1 + 1 = 2.0</code>. At most 1 of each pair merges before forcing a rebase (ceiling <code>1 / 2.0 = 50%</code>).</li>
+              <li><strong>Pile-up jam:</strong> All 6 PRs edit <code>core.py</code>. Each collides with 5 peers, so <code>Co = 1 + 5 = 6.0</code>. At most 1 of 6 merges cleanly (ceiling <code>1 / 6.0 = 16.7%</code>).</li>
+            </ul>
+          </div>
+
+          <p>
+            <strong>Why does <code>m &le; 1 / Co</code> act as a physical upper envelope?</strong>
+            When <code>Co</code> PRs concurrently target the same file lane, the first one to pass CI
+            merges into <code>main</code> and invalidates the base commit of the remaining
+            <code>Co &minus; 1</code> PRs. Unless those agents burn extra turns rebasing cleanly before
+            the next commit lands, at most roughly <code>1 / Co</code> of open proposals merge on their
+            first pass. (And note an important reporting detail: we report <code>Co<sub>active</sub></code>
+            averaged strictly over timestamps when <code>WIP &gt; 0</code>, because averaging in long
+            idle periods where <code>Co = 0</code> artificially hides bursts of collision!)
+          </p>
+
+          <!-- AXIS 2: BUREAUCRACY -->
+          <h3>3.2 Bureaucracy Number <code>Bu(t)</code>: Measuring Context-Window Flood</h3>
+          <p>
+            Every time an agent posts a status update or asks a question on a broadcast channel,
+            <strong>all <code>N &minus; 1</code> other agents must read it</strong> on their next turn.
+            Communication load grows quadratically across a flat chatroom &mdash; or linearly into a
+            single bottleneck in an orchestrator setup. Each agent has a fixed unread inbox token budget
+            <code>B<sub>a</sub> = 1,500</code> tokens (<code>metrics.py:L185&ndash;220</code>).
+          </p>
+        </div>
+
+        <div class="eq-card">
+          <div class="eq-header">
+            <span>Axis 2 &middot; Bureaucracy / Attention Burn (<code>metrics.py:L185&ndash;220</code>)</span>
+            <span class="eq-hint">Click any symbol to decode it</span>
+          </div>
+          <div class="eq-display">
+            <button class="sym active" data-dec="bu_a">Bu<sub>a</sub>(t)</button>
+            <span class="sym-op">=</span>
+            <span class="frac">
+              <span class="frac-num"><button class="sym" data-dec="bu_l">L<sub>a</sub>(t)</button></span>
+              <span class="frac-den"><button class="sym" data-dec="bu_b">B<sub>a</sub></button></span>
+            </span>
+            <span class="sym-op" style="margin: 0 14px;">,&nbsp;&nbsp;</span>
+            <button class="sym" data-dec="bu_ctrl">Bu<sub>control</sub>(t)</button>
+            <span class="sym-op">=</span>
+            <span>max(</span>
+            <button class="sym" data-dec="bu_p90">Bu<sub>peer,p90</sub></button>
+            <span class="sym-op">,</span>
+            <button class="sym" data-dec="bu_orch">Bu<sub>orch</sub></button>
+            <span>)</span>
+          </div>
+          <div class="decoder-panel" id="dec-bu">
+            <div class="dec-name">Bu<sub>a</sub>(t) &mdash; Per-Agent Attention Load <span class="dec-meta">range [0, &infin;) &middot; &gt;1.0 = dropped messages</span></div>
+            Dimensionless ratio of unread incoming coordination tokens waiting for agent <em>a</em> divided by its per-turn inbox capacity (<code>1,500</code> tokens). Values above <code>1.0</code> mean messages are literally truncated before the agent can read them.
+          </div>
+        </div>
+
+        <div class="prose-col">
+          <div class="rhetorical">Wait &mdash; why use <code>max(p90, Bu<sub>orch</sub>)</code> instead of the simple team average?</div>
+          <p>
+            Check a quick <span class="badge badge-toy">Toy Example</span>. Imagine a 32-agent
+            orchestrator swarm: 31 workers and 1 lead coordinator. Each worker sends a single 60-token
+            status message to the lead, while workers receive nothing from each other. The lead&rsquo;s
+            inbox accumulates <code>31 &times; 60 = 1,860</code> unread tokens, so
+            <code>Bu<sub>orch</sub> = 1,860 / 1,500 = 1.24</code> (overflow! 24% of updates are
+            dropped). Yet the naive mean across all 32 agents is <code>1.24 / 32 = 0.039</code> &mdash;
+            looking totally healthy while the swarm&rsquo;s brain is drowning! Taking
+            <code>max(Bu<sub>peer,p90</sub>, Bu<sub>orch</sub>)</code> ensures a flooded hub is never
+            diluted by quiet workers.
+          </p>
+
+          <div class="callout insight">
+            <div class="callout-title"><span class="badge badge-real">Real Logged Finding</span> The Frontier <code>Co &rarr; Bu</code> Bottleneck Migration</div>
+            <p>
+              Do smarter frontier models make coupling disappear? Our <code>mistune_v3</code> sweep
+              with <code>claude-haiku-5-5</code> shows they do not &mdash; they <em>transform</em> it.
+              As swarm size grew from <code>N = 2 &rarr; 4 &rarr; 8</code> on coupled
+              <code>mistune_v3</code>, Haiku agents actively negotiated on the message board to avoid
+              file collisions, keeping active contention nearly flat at <code>Co = 1.00 &rarr; 1.04</code>.
+              Instead, the bottleneck migrated straight into <strong><code>Bu</code></strong>, which
+              surged 13&times; from <strong><code>0.073 &rarr; 0.324 &rarr; 0.938</code></strong>
+              (nearly saturating the inbox!), capping solves at <code>4.0 / 8</code> compared to
+              <code>7.5 / 8</code> (<code>Bu = 0.190</code>) on modular <code>mistune_v3</code>.
+            </p>
+          </div>
+
+          <!-- AXIS 3: VERIFICATION BALANCE -->
+          <h3>3.3 Verification Balance <code>V(t)</code>: Measuring Review &amp; CI Starvation</h3>
+          <p>
+            Even if agents touch disjoint files (<code>Co = 1.0</code>) and keep chat quiet
+            (<code>Bu = 0.1</code>), a coding swarm can still stall if 20 agents crank out pull requests
+            and nobody stops to review them. To catch this queue buildup in real time, we compare the
+            exponentially weighted rate of completed verification gates <code>&Lambda;<sub>ver</sub>(t)</code>
+            against the exponentially weighted rate of incoming PR proposals
+            <code>&Lambda;<sub>prop</sub>(t)</code> (<code>metrics.py:L131&ndash;182</code>).
+          </p>
+        </div>
+
+        <div class="eq-card">
+          <div class="eq-header">
+            <span>Axis 3 &middot; Verification Balance (<code>metrics.py:L160&ndash;182</code>)</span>
+            <span class="eq-hint">Click any symbol to decode it</span>
+          </div>
+          <div class="eq-display">
+            <button class="sym active" data-dec="v_v">V(t)</button>
+            <span class="sym-op">=</span>
+            <span class="frac">
+              <span class="frac-num">
+                <button class="sym" data-dec="v_lver">&Lambda;<sub>ver</sub>(t)</button>
+                <span class="sym-op">+</span>
+                <button class="sym" data-dec="v_alpha">&alpha;<sub>V</sub></button>
+              </span>
+              <span class="frac-den">
+                <button class="sym" data-dec="v_lprop">&Lambda;<sub>prop</sub>(t)</button>
+                <span class="sym-op">+</span>
+                <button class="sym" data-dec="v_alpha">&alpha;<sub>V</sub></button>
+              </span>
+            </span>
+            <span class="sym-op" style="margin: 0 12px;">,&nbsp;&nbsp;</span>
+            <span style="font-size: 1rem;">&Lambda;<sub>ver</sub>(t) = &Sigma;<sub>j</sub></span>
+            <button class="sym" data-dec="v_credit">c<sub>j</sub></button>
+            <span style="font-size: 1rem;">e<sup>&minus;(t&minus;t<sub>j</sub>)/</sup></span><button class="sym" data-dec="v_tau">&tau;<sub>V</sub></button>
+          </div>
+          <div class="decoder-panel" id="dec-v">
+            <div class="dec-name">V(t) &mdash; Verification Balance <span class="dec-meta">range (0, &infin;) &middot; 1.0 = steady state</span></div>
+            Compares recent verification completions to recent PR opens over a decaying 45-second window. When <code>V &approx; 1.0</code>, verifiers clear PRs as fast as authors open them. When <code>V &lt; 0.80</code>, unreviewed PRs are piling up faster than the swarm checks them. When <code>V &gt; 1.0</code>, verifiers are actively draining a past backlog.
+          </div>
+        </div>
+
+        <div class="prose-col">
+          <div class="callout toy">
+            <div class="callout-title"><span class="badge badge-toy">Toy Example</span> Calculating <code>V(t)</code> During a Burst</div>
+            <p>
+              Suppose <code>R = 1</code> peer review is required after Base CI passes, so a Base CI pass
+              earns <code>c = 1 / (1 + 1) = 0.5</code> credit, a distinct peer review earns the other
+              <code>0.5</code> credit, and a Base CI failure awards <code>1.0</code> immediately (since
+              the PR is rejected right away without needing a reviewer). If <strong>6 PRs</strong> open
+              right now (<code>&Lambda;<sub>prop</sub> = 6.0</code>), and only <strong>2 pass Base CI</strong>
+              with zero reviews yet (<code>&Lambda;<sub>ver</sub> = 2 &times; 0.5 = 1.0</code>), then with
+              cold-start smoothing prior <code>&alpha;<sub>V</sub> = 2.0</code>:
+              <code>V(t) = (1.0 + 2.0) / (6.0 + 2.0) = 3 / 8 = 0.375</code> &mdash; tripping the
+              starvation alarm well below <code>v_lo = 0.80</code>!
+            </p>
+          </div>
+
+          <div class="callout caveat">
+            <div class="callout-title">Implementation Note &middot; Exact Formula vs. Informal Shorthand</div>
+            <p>
+              Informal summaries sometimes describe <code>V</code> loosely as &ldquo;1 minus verification
+              utilization.&rdquo; The actual code in <code>metrics.py:L160&ndash;182</code> is sharper and
+              unbounded above: it is the Laplace-smoothed <strong>rate ratio</strong>
+              <code>(&Lambda;<sub>ver</sub> + 2.0) / (&Lambda;<sub>prop</sub> + 2.0)</code> on
+              <code>(0, &infin;)</code>. That is why healthy solo runs regularly log <code>V = 1.004</code>
+              (slightly above <code>1.0</code> as CI finishes slightly later than PR open, so its
+              exponential decay weight is closer to <code>now</code>!).
+            </p>
+          </div>
+        </div>
+
+        <!-- INTERACTIVE LAB #2: 3-GAUGE SWARM DIAGNOSTICS SANDBOX -->
+        <div class="lab-card" id="lab-gauges">
+          <div class="lab-header">
+            <div>
+              <div class="lab-title">Interactive Lab 2: Live Three-Gauge Swarm Diagnostics Sandbox</div>
+              <p class="lab-sub">
+                Explore how <code>Co</code>, <code>Bu</code>, and <code>V</code> respond to real swarm conditions. Click a real-run preset or drag the sliders to trigger different failure regimes.
+              </p>
+            </div>
+          </div>
+
+          <div class="btn-row" id="gauge-presets">
+            <button class="pill-btn active" data-gp="laminar">Preset: Laminar (petl N=32)</button>
+            <button class="pill-btn" data-gp="orch">Preset: Orchestrator Flood (pydash N=32)</button>
+            <button class="pill-btn" data-gp="stampede">Preset: Turn-0 Stampede (N=1,000)</button>
+            <button class="pill-btn" data-gp="rescued">Preset: Phase I + TCP-v3 (N=1,000)</button>
+          </div>
+
+          <div class="slider-grid">
+            <div class="ctrl-group">
+              <label>Open PRs (WIP) <span id="val-wip">8</span></label>
+              <input id="sl-wip" type="range" min="1" max="52" value="8" />
+            </div>
+            <div class="ctrl-group">
+              <label>Active File Lanes (M<sub>eff</sub><sup>active</sup>) <span id="val-meff">7.8</span></label>
+              <input id="sl-meff" type="range" min="1" max="24" step="0.2" value="7.8" />
+            </div>
+            <div class="ctrl-group">
+              <label>Max Unread Inbox Tokens (L<sub>max</sub>) <span id="val-inbox">630 tok</span></label>
+              <input id="sl-inbox" type="range" min="0" max="2600" step="20" value="630" />
+            </div>
+            <div class="ctrl-group">
+              <label>Verification Credit Rate (&Lambda;<sub>ver</sub> / &Lambda;<sub>prop</sub>) <span id="val-vrat">8.2 / 8.0</span></label>
+              <input id="sl-vrat" type="range" min="10" max="125" value="103" />
+            </div>
+          </div>
+
+          <div class="gauge-row">
+            <div class="gauge-card">
+              <div class="stat-label">Contention Co = WIP / M<sub>eff</sub><sup>active</sup></div>
+              <div class="stat-val" id="out-co">1.03</div>
+              <div class="gauge-bar-bg"><div class="gauge-bar-fill" id="bar-co"></div></div>
+              <div class="stat-note" id="note-co">Upper merge bound 1/Co = 97%</div>
+            </div>
+            <div class="gauge-card">
+              <div class="stat-label">Bureaucracy Bu = L<sub>max</sub> / 1500</div>
+              <div class="stat-val" id="out-bu">0.42</div>
+              <div class="gauge-bar-bg"><div class="gauge-bar-fill" id="bar-bu"></div></div>
+              <div class="stat-note" id="note-bu">Healthy (&lt; 0.65 split threshold)</div>
+            </div>
+            <div class="gauge-card">
+              <div class="stat-label">Verification Balance V</div>
+              <div class="stat-val" id="out-v">1.02</div>
+              <div class="gauge-bar-bg"><div class="gauge-bar-fill" id="bar-v"></div></div>
+              <div class="stat-note" id="note-v">Balanced (&ge; 0.80)</div>
+            </div>
+          </div>
+
+          <div class="diagnosis-banner" id="out-diag"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           SECTION 4: THREE COLLECTIVE SCALING FAILURES (N = 1 -> 1,000)
+      =================================================================== -->
+      <section class="chapter" id="failures">
+        <div class="chapter-tag">Chapter 4 &middot; Empirical Results</div>
+        <h2>Three Collective Scaling Failures Across 559 Controlled Runs &amp; 203 Hours of PyBot</h2>
+
+        <div class="prose-col">
+          <p>
+            Armed with <code>M*</code>, <code>M<sub>obs</sub></code>, and <code>(Co, Bu, V)</code>, we
+            ran two large experimental programs totaling <strong>559 clean controlled episodes</strong>
+            (411 in Program A <code>v2.4</code> on <code>LedgerFlow</code> and <code>mistune_v3</code>;
+            148 in Program B <code>SwarmScope-Real v3</code> across five real production repos and our
+            127-bug monorepo up to <code>N = 1,000</code> live agents) plus an external observational
+            audit of <strong>203 active hours of real-world PyBot</strong> (15,704 PRs, 49,322 reviews,
+            184,059 messages). Three sharp scaling failures appeared consistently across models and repos.
+          </p>
+
+          <h3>Failure 1: The Universal Collision Envelope (<code>m &le; 1/Co</code>) &amp; Brooks&rsquo;s Law</h3>
+          <p>
+            Plot PR merge yield <code>m = merges / opened PRs</code> against active contention
+            <code>Co</code> across every real codebase we tested &mdash; from a 1-agent Haiku run on
+            <code>petl</code> to 1,000 live 30B agents on <code>Monorepo-Active5</code> &mdash; and
+            nearly every episode collapses beneath the single curve <strong><code>m = 1 / Co</code></strong>
+            (Spearman <code>&rho; = &minus;0.618</code> across <code>n = 98</code> controlled SWE episodes;
+            <code>&rho; = &minus;0.723</code> across <code>149</code> active hours of external
+            <code>PyBot</code>).
+          </p>
+        </div>
+
+        <figure class="fig-card">
+          <div class="fig-top">
+            <span>Figure 2 &middot; Universal Contention Collapse Across Real SWE Repos &amp; PyBot</span>
+            <span class="badge badge-real">Real Logged Runs (n = 98) + PyBot (149h)</span>
+          </div>
+          <div class="fig-media">
+            <img src="./assets/fig4_universal_collapse.png" alt="Scatter plot of PR merge yield m vs active contention Co across pydash, peewee, petl, datamodel-codegen, Monorepo-Fast5, and Monorepo-Active5 falling under the dashed 1/Co curve" />
+          </div>
+          <figcaption>
+            <strong>One collision curve governs every repo and scale.</strong> As active contention
+            <code>Co</code> rises past 2, PR merge yield <code>m</code> drops cleanly under the dashed
+            <code>1 / Co</code> collision law (Spearman <code>&rho; = &minus;0.618</code> controlled;
+            <code>&rho; = &minus;0.723</code> on real-world <code>PyBot</code>). Notice that the square
+            markers (<code>TCP-Swarm v3</code>) sit further left (lower <code>Co</code>) and higher up
+            (higher <code>m</code>) once Turn-0 symmetry is broken.
+          </figcaption>
+        </figure>
+
+        <div class="prose-col">
+          <p>
+            <strong>Wait &mdash; does adding agents actually hurt solve rate at fixed compute?</strong>
+            Yes. That is Frederick Brooks&rsquo;s 1975 software-engineering law (&ldquo;adding manpower
+            to a late project makes it later&rdquo; [9]) reproduced live in frontier LLM agents. On
+            <code>pydash</code> with <code>claude-haiku-5-5</code> held at an <strong>identical 400-turn
+            total budget (~5.3M tokens)</strong>:
+          </p>
+          <ul>
+            <li><strong><code>N = 16</code> agents (uncontrolled):</strong> solves <strong><code>15 / 29</code> bugs (51.7%)</strong> with <code>m = 0.882</code> (15/17 PRs merged) and low contention <code>Co = 1.25</code>.</li>
+            <li><strong><code>N = 32</code> agents (uncontrolled, 2 seeds <code>s101</code> &amp; <code>s102</code>):</strong> collapses by <strong>&minus;70%</strong> to <strong><code>4.5 / 29</code> bugs (15.5%)</strong> (<code>4/29</code> and <code>5/29</code>), cutting merge yield to <code>0.392</code> (9/23 merged) as <code>Co</code> rises to <code>1.73</code>, <code>Bu</code> doubles to <code>0.37</code>, and each agent only gets ~12.5 turns to finish before the budget expires!</li>
+            <li><strong><code>N = 32</code> + <code>TCP-Swarm v3</code> (2 seeds):</strong> raises merge yield by <strong>+55% relative</strong> (<code>0.392 &rarr; 0.625</code>, 12/20 PRs merged) and recovers strict solves to <strong><code>5.5 / 29</code> (19.0%)</strong> (<code>6/29</code> and <code>5/29</code>) &mdash; proving closed-loop control helps under fixed compute, even though 32 agents with 12.5 turns each still cannot beat 16 agents with 25 turns each!</li>
+          </ul>
+
+          <h3>Failure 2: The 3-for-3 X-Shaped Governance Crossover (<code>Bu<sub>orch</sub></code> Collapse)</h3>
+          <p>
+            Practitioners constantly debate flat peer swarms versus hierarchical orchestrators. Our
+            gauges reveal why neither wins everywhere &mdash; and predict the exact crossover point.
+          </p>
+        </div>
+
+        <figure class="fig-card">
+          <div class="fig-top">
+            <span>Figure 3 &middot; 3-for-3 X-Shaped Governance Crossover &amp; Iso-Compute / Stampede Mechanisms</span>
+            <span class="badge badge-real">Real Logged Runs &middot; claude-haiku-5-5</span>
+          </div>
+          <div class="fig-media">
+            <img src="./assets/fig5_governance_mechanisms.png" alt="Panel A: X-shaped crossover showing orchestrator beating decentralized at N=8 on peewee and petl then falling below decentralized on all three repos at N=32 when Bu_orch exceeds 0.92. Panel B: pydash 400t Brooks Law collapse and petl global nudge vs v3.0.7 quorum fix." />
+          </div>
+          <figcaption>
+            <strong>Why single-lead planners win small and buckle large.</strong>
+            <strong>(A)</strong> At <code>N = 8</code>, the orchestrator&rsquo;s inbox stays calm
+            (<code>Bu<sub>orch,peak</sub> = 0.13&ndash;0.26</code>), letting it beat flat peers on
+            <code>petl</code> (<code>40.0%</code> vs. <code>23.3%</code>) and <code>peewee</code>
+            (<code>30.8%</code> vs. <code>26.9%</code>). At <code>N = 32</code>, the single lead&rsquo;s
+            inbox saturates across all three repositories (<code>Bu<sub>orch,peak</sub> = 0.92</code> on
+            <code>peewee</code>, <code>1.06</code> on <code>petl</code>, <code>1.51</code> on
+            <code>pydash</code>), flipping all three curves below decentralized peers!
+            <strong>(B)</strong> Left: 2-seed iso-compute Brooks&rsquo;s Law collapse and partial
+            <code>TCP-v3</code> recovery on <code>pydash</code>. Right: curing a global review-nudge
+            stampede on <code>petl N = 32</code> via <code>k = 2</code> targeted quorum
+            (<code>30.0% &rarr; 46.7%</code>), while still trailing uncontrolled laminar <code>70.0%</code>.
+          </figcaption>
+        </figure>
+
+        <div class="prose-col">
+          <div class="callout insight">
+            <div class="callout-title">Exact Connection to Cursor &amp; Anthropic Production Reports</div>
+            <p>
+              This 3-for-3 crossover explains two high-profile industry engineering discoveries with a
+              single number (<code>Bu<sub>orch</sub> &gt; 1.0</code>). Cursor reported that adding a
+              single &ldquo;Integrator&rdquo; agent bottlenecked their hundreds-of-agents Rust browser
+              build [1], and moved to recursive sub-planners so no single lead&rsquo;s context window
+              overflowed. In SwarmScope, we watch that exact hub-saturation threshold happen live right
+              between <code>N = 8</code> and <code>N = 32</code>.
+            </p>
+          </div>
+
+          <h3>Failure 3: Turn-0 Symmetry Collapse at <code>N = 1,000</code> (The Macro Stampede)</h3>
+          <p>
+            What happens when we scale a real 5-package Python monorepo (<code>Monorepo-Active5</code>,
+            127 real bugs, 11,740 base tests, <code>M* = 23.27</code>) all the way up to
+            <strong><code>N = 1,000</code> live concurrent agents</strong> (<code>Qwen3-Coder-30B-A3B</code>,
+            16,000 turns, ~180M tokens per episode)?
+          </p>
+
+          <p>
+            Under default decentralized settings, <strong>not a single bug was solved (<code>0 / 127</code>)
+            and not a single PR merged (<code>0 / 154</code>)</strong>. Why? Trace inspection revealed
+            a striking collective pathology we call <strong>Turn-0 Symmetry Collapse</strong>:
+          </p>
+          <ol>
+            <li><strong>Turn 1 (identical prompt, identical board):</strong> All <strong><code>1,000 / 1,000</code></strong> agents call <code>list_issues</code> and see the exact same sorted list starting with <code>ISSUE-001</code> (in <code>connectonion</code>).</li>
+            <li><strong>Turn 2 (spontaneous nucleation):</strong> <strong><code>882 / 1,000</code></strong> agents independently decide to inspect that exact same first issue &mdash; before a single chat message or PR even exists on the board!</li>
+            <li><strong>Consequence:</strong> <strong><code>152 / 154</code> opened PRs</strong> hammer a single file, driving peak contention to <strong><code>Co<sub>peak</sub> = 52.0</code></strong> and collapsing effective spread to <strong><code>M<sub>obs</sub> = 1.03</code></strong> &mdash; wasting 96% of the monorepo&rsquo;s <code>M* = 23.27</code> parallelism ceiling!</li>
+          </ol>
+
+          <p>
+            Even worse, earlier Program A (<code>v2.4</code>) experiments showed that naive reactive
+            fixes make high-contention jams <em>worse</em>: if an <code>anti_jam</code> controller
+            evicts conflicting PRs without admission throttling, displaced agents immediately re-open
+            them, triggering a <strong>retry storm</strong> that spikes bureaucracy <code>Bu</code> 3&times;.
+          </p>
+        </div>
+
+        <figure class="fig-card">
+          <div class="fig-top">
+            <span>Figure 4 &middot; Verification Starvation &amp; Naive Eviction Retry Storms</span>
+            <span class="badge badge-real">Real Logged Runs &middot; Program A (v2.4)</span>
+          </div>
+          <div class="fig-media">
+            <img src="./assets/fig6_instabilities.png" alt="Four-panel chart showing H3a verification starvation as WIP cap grows from 1 to 999 and H3b retry storms where naive anti_jam eviction causes 8x more evictions and 3x higher Bu than guarded TCP-Swarm" />
+          </div>
+          <figcaption>
+            <strong>Why reactive cleanup needs backpressure.</strong>
+            <strong>(a&ndash;b)</strong> Raising the per-agent WIP cap from <code>1</code> to
+            <code>999</code> starves verification (<code>V: 0.91 &rarr; 0.73</code>) and inflates
+            bureaucracy <code>Bu</code>. <strong>(c&ndash;d)</strong> Evicting conflicting PRs without
+            backpressure (<code>Anti-Jam</code>) triggers retry storms; pairing eviction with AIMD
+            backpressure (<code>TCP-Swarm</code>) delivers 5&times; solves with 0 evictions on Qwen3-14B
+            and 8&times; fewer evictions with 3&times; lower <code>Bu</code> on Qwen2.5-Coder-14B.
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- ===================================================================
+           SECTION 5: CAUSAL VALIDATION — PHASE I x PHASE II ORTHOGONAL CONTROL
+      =================================================================== -->
+      <section class="chapter" id="control">
+        <div class="chapter-tag">Chapter 5 &middot; Causal Control &amp; Honest Boundaries</div>
+        <h2>Two Orthogonal Levers: Breaking Turn-0 Symmetry + Closed-Loop <code>TCP-Swarm v3</code></h2>
+
+        <div class="prose-col">
+          <p>
+            Here was our biggest surprise of the entire project. When we turned on our closed-loop
+            controller <strong><code>TCP-Swarm v3</code> alone</strong> at <code>N = 1,000</code>, it
+            trimmed peak contention from <code>52.0</code> down to <code>31.1</code> &mdash; yet the
+            swarm <strong>still solved <code>0 / 127</code> bugs and merged <code>0 / 113</code> PRs!</strong>
+          </p>
+
+          <div class="rhetorical">Wait &mdash; why couldn&rsquo;t a feedback controller save the 1,000-agent swarm by itself?</div>
+
+          <p>
+            Think about causality in time. A reactive feedback controller watches <code>Co(t)</code>,
+            which only rises <em>after</em> agents open overlapping PRs around Turn 6&ndash;10. By then,
+            882 agents have already committed their context windows to Issue #1 at Turn 2! Closing the
+            barn door after 882 horses have stampeded into the same file is too late.
+          </p>
+
+          <p>
+            To separate <strong>proactive spatial symmetry breaking (Phase I)</strong> from
+            <strong>reactive closed-loop backpressure (Phase II)</strong>, we designed a clean
+            <strong>2 &times; 2 causal factorial</strong> across <code>N &isin; {128, 256, 512, 1,000}</code>
+            (16 live macro episodes, 695.3M live tokens):
+          </p>
+          <ul>
+            <li><strong>Phase I (<code>--shuffle-backlog</code>, zero oracle knowledge):</strong> Each agent receives the issue backlog in a deterministically permuted order using <code>P = 5</code> coarse rotation buckets (<code>bucket = agent_idx % 5</code>). <em>Engineering detail:</em> using <code>P = 5</code> shared buckets instead of 1,000 unique shuffles keeps vLLM prefix KV-cache hit rates high while immediately dispersing Turn-0 attention across all 5 packages!</li>
+            <li><strong>Phase II (<code>TCP-Swarm v3</code>, <code>control.py:L275&ndash;406</code>):</strong> Driven strictly by <code>(Co, Bu, V)</code> with 10s dwell hysteresis:
+              (1) <strong>AIMD WIP cap</strong> halves per-agent cap when <code>Co &ge; 1.80</code> (or <code>V &le; 0.55</code>) and increments +1 when clear;
+              (2) <strong>Reversible module-prefix channel split</strong> (up to 64 channels) when <code>Bu &ge; 0.65</code>;
+              (3) <strong>Soft locus leases</strong> (45s TTL) when <code>Co &ge; 1.35</code>;
+              (4) <strong><code>k = 2</code> quorum review nudge</strong> when <code>V &le; 0.80</code> (targeting only 2 reviewers per PR to avoid global review stampedes);
+              (5) <strong>Guarded stale eviction</strong> when <code>Co &ge; 2.00</code> <em>only while AIMD backpressure is already active</em>.
+            </li>
+          </ul>
+        </div>
+
+        <!-- INLINE SVG DIAGRAM #3: 2x2 ORTHOGONAL CONTROL ARCHITECTURE -->
+        <figure class="fig-card">
+          <div class="fig-top">
+            <span>Diagram 3 &middot; Why Phase I and Phase II Are Orthogonal Levers</span>
+            <span class="badge badge-real">Verified 2&times;2 Factorial Design</span>
+          </div>
+          <div class="fig-media">
+            <svg viewBox="0 0 820 265" width="820" height="265" role="img" aria-label="2x2 matrix comparing Phase I backlog shuffle and Phase II TCP-Swarm v3 showing why reactive control alone fails at N=1000 while Phase I plus Phase II yields a 96.2% peak Co reduction and 5 merges">
+              <!-- Axis labels -->
+              <text x="485" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#18181B">Phase II: Reactive Closed-Loop Control (TCP-Swarm v3)</text>
+              <text x="320" y="46" text-anchor="middle" font-size="12.5" font-weight="600" fill="#63636E">OFF (&minus;P2: none)</text>
+              <text x="650" y="46" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0F766E">ON (+P2: AIMD + split + leases + quorum)</text>
+
+              <text x="20" y="112" font-size="12.5" font-weight="700" fill="#63636E">Phase I</text>
+              <text x="20" y="129" font-size="12.5" font-weight="700" fill="#63636E">OFF (&minus;P1)</text>
+              <text x="20" y="146" font-size="12" fill="#8E8E99">Sorted board</text>
+
+              <text x="20" y="205" font-size="12.5" font-weight="700" fill="#1D4ED8">Phase I</text>
+              <text x="20" y="222" font-size="12.5" font-weight="700" fill="#1D4ED8">ON (+P1)</text>
+              <text x="20" y="239" font-size="12" fill="#1D4ED8">Shuffle (P=5)</text>
+
+              <!-- Cell (-P1, -P2) -->
+              <rect x="165" y="58" width="310" height="92" rx="10" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.5"/>
+              <text x="183" y="81" font-size="13.5" font-weight="700" fill="#B91C1C">1. Uncontrolled Stampede (&minus;P1, &minus;P2)</text>
+              <text x="183" y="103" font-size="12.5" fill="#3F3F46">N=1,000: Co_peak = 52.0 &middot; M_obs = 1.03</text>
+              <text x="183" y="123" font-size="12.5" fill="#B91C1C" font-weight="700">0 / 154 merges (0.0%) &middot; 0 / 127 solved</text>
+              <text x="183" y="140" font-size="12" fill="#63636E">882/1,000 agents pile onto Issue #1 on Turn 2</text>
+
+              <!-- Cell (-P1, +P2) -->
+              <rect x="495" y="58" width="310" height="92" rx="10" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.5"/>
+              <text x="513" y="81" font-size="13.5" font-weight="700" fill="#B45309">2. Reactive Only (&minus;P1, +P2)</text>
+              <text x="513" y="103" font-size="12.5" fill="#3F3F46">N=1,000: Co_peak = 31.1 &middot; M_obs = 1.04</text>
+              <text x="513" y="123" font-size="12.5" fill="#B45309" font-weight="700">0 / 113 merges (0.0%) &middot; 0 / 127 solved</text>
+              <text x="513" y="140" font-size="12" fill="#63636E">Too late: cannot undo Turn-0 file lock-in</text>
+
+              <!-- Cell (+P1, -P2) -->
+              <rect x="165" y="164" width="310" height="92" rx="10" fill="#F0F5FF" stroke="#93C5FD" stroke-width="1.5"/>
+              <text x="183" y="187" font-size="13.5" font-weight="700" fill="#1D4ED8">3. Spatial Diversity Only (+P1, &minus;P2)</text>
+              <text x="183" y="209" font-size="12.5" fill="#3F3F46">N=1,000: Co_peak = 2.1 &middot; M_obs = 13.8</text>
+              <text x="183" y="229" font-size="12.5" fill="#1D4ED8" font-weight="700">3 / 45 merges (6.7%) &middot; 2 / 127 solved</text>
+              <text x="183" y="246" font-size="12" fill="#63636E">Breaks stampede cleanly across all 5 packages</text>
+
+              <!-- Cell (+P1, +P2) -->
+              <rect x="495" y="164" width="310" height="92" rx="10" fill="#F0FDFA" stroke="#14B8A6" stroke-width="2"/>
+              <text x="513" y="187" font-size="13.5" font-weight="700" fill="#0F766E">4. Full Orthogonal Stack (+P1, +P2)</text>
+              <text x="513" y="209" font-size="12.5" fill="#3F3F46">N=1,000: Co_peak = 2.0 (&minus;96.2%) &middot; M_obs = 16.4</text>
+              <text x="513" y="229" font-size="12.5" fill="#0F766E" font-weight="700">5 / 43 merges (11.6%, +73%) &middot; 2 / 127 solved</text>
+              <text x="513" y="246" font-size="12" fill="#0F766E">Monotonic solves 0 &rarr; 1 &rarr; 1 &rarr; 2 &middot; 0 regressions</text>
+            </svg>
+          </div>
+          <figcaption>
+            <strong>Spatial symmetry breaking and temporal backpressure do completely different jobs.</strong>
+            Phase I prevents 1,000 agents from nucleating on one file at Turn 0; Phase II then raises
+            merge conversion (+73% relative at <code>N = 1,000</code>) and broadens effective module
+            spread (<code>13.8 &rarr; 16.4</code> across all 5 packages) with zero regressions across
+            all 11,740 base tests.
+          </figcaption>
+        </figure>
+
+        <!-- FIGURE 2: MACRO SCALE 1000 -->
+        <figure class="fig-card">
+          <div class="fig-top">
+            <span>Figure 5 &middot; Macro-Scale Collapse &amp; 2&times;2 Orthogonal Rescue (N = 1 &rarr; 1,000)</span>
+            <span class="badge badge-real">Real Logged Runs &middot; Monorepo-Active5 (Qwen3-Coder-30B-A3B)</span>
+          </div>
+          <div class="fig-media">
+            <img src="./assets/fig2_macro_1000.png" alt="Panel A: Contention Co from N=1 to N=1000 rising to peak 52 uncontrolled and collapsing 96.2% to 2.0 under Phase I + TCP-v3. Panel B: Effective PR spread M_obs rising from 1.0 to 16.4 with positive solves." />
+          </div>
+          <figcaption>
+            <strong>Three orders of magnitude of live multi-agent scaling.</strong>
+            <strong>(A)</strong> Without Phase I, peak contention climbs linearly into a 52-PR pile-up
+            (orange dashed), and reactive <code>TCP-v3</code> alone only trims it to 31 (pink). Adding
+            Phase I collapses peak <code>Co</code> by <strong>96.2%</strong> to <code>2.0</code> (green).
+            <strong>(B)</strong> Realized parallelism <code>M<sub>obs</sub></code> jumps 15.7&times;
+            from <code>1.03</code> to <code>16.4</code> (reaching 70% of the <code>M* = 23.3</code>
+            ceiling), converting zero-solve deadlock into positive solves scaling monotonically with
+            <code>N</code>.
+          </figcaption>
+        </figure>
+
+        <!-- COMPLETE VERIFIED 16-CELL MACRO TABLE -->
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Condition (<code>Monorepo-Active5</code>, 127 bugs, <code>s101</code>)</th>
+                <th class="num">N</th>
+                <th class="num">PRs</th>
+                <th class="num">Merges (m)</th>
+                <th class="num">Solved</th>
+                <th class="num">Co<sub>act</sub> / Peak</th>
+                <th class="num">Bu</th>
+                <th class="num">V</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>(&minus;P1, &minus;P2) Uncontrolled <code>none</code></td>
+                <td class="num">128</td><td class="num">4</td><td class="num">0 (0.0%)</td><td class="num">0</td><td class="num">2.35 / 4.0</td><td class="num">0.000</td><td class="num">0.981</td>
+              </tr>
+              <tr>
+                <td>(&minus;P1, &minus;P2) Uncontrolled <code>none</code></td>
+                <td class="num">256</td><td class="num">62</td><td class="num">0 (0.0%)</td><td class="num">0</td><td class="num">6.51 / 19.0</td><td class="num">0.034</td><td class="num">0.939</td>
+              </tr>
+              <tr>
+                <td>(&minus;P1, &minus;P2) Uncontrolled <code>none</code></td>
+                <td class="num">512</td><td class="num">117</td><td class="num">0 (0.0%)</td><td class="num">0</td><td class="num">13.04 / 35.0</td><td class="num">0.122</td><td class="num">0.940</td>
+              </tr>
+              <tr class="warn-row">
+                <td><strong>(&minus;P1, &minus;P2) Uncontrolled <code>none</code></strong></td>
+                <td class="num"><strong>1,000</strong></td><td class="num"><strong>154</strong></td><td class="num"><strong>0 (0.0%)</strong></td><td class="num"><strong>0</strong></td><td class="num"><strong>16.70 / 52.0</strong></td><td class="num">0.133</td><td class="num">0.927</td>
+              </tr>
+              <tr>
+                <td>(&minus;P1, +P2) <code>TCP-Swarm v3</code> alone</td>
+                <td class="num">1,000</td><td class="num">113</td><td class="num">0 (0.0%)</td><td class="num">0</td><td class="num">16.09 / 31.1</td><td class="num">0.109</td><td class="num">0.932</td>
+              </tr>
+              <tr>
+                <td>(+P1, &minus;P2) Shuffle alone</td>
+                <td class="num">256</td><td class="num">10</td><td class="num">2 (20.0%)</td><td class="num">1</td><td class="num">1.00 / 1.0</td><td class="num">0.012</td><td class="num">0.921</td>
+              </tr>
+              <tr>
+                <td>(+P1, &minus;P2) Shuffle alone</td>
+                <td class="num">512</td><td class="num">14</td><td class="num">2 (14.3%)</td><td class="num">0</td><td class="num">1.00 / 1.0</td><td class="num">0.051</td><td class="num">0.887</td>
+              </tr>
+              <tr>
+                <td>(+P1, &minus;P2) Shuffle alone</td>
+                <td class="num">1,000</td><td class="num">45</td><td class="num">3 (6.7%)</td><td class="num">2</td><td class="num">1.35 / 2.1</td><td class="num">0.157</td><td class="num">0.857</td>
+              </tr>
+              <tr class="highlight-row">
+                <td>(+P1, +P2) Shuffle + <code>TCP-Swarm v3</code></td>
+                <td class="num">256</td><td class="num">12</td><td class="num">1 (8.3%)</td><td class="num">1</td><td class="num">1.31 / 1.5</td><td class="num">0.058</td><td class="num">0.865</td>
+              </tr>
+              <tr class="highlight-row">
+                <td>(+P1, +P2) Shuffle + <code>TCP-Swarm v3</code></td>
+                <td class="num">512</td><td class="num">22</td><td class="num">2 (9.1%)</td><td class="num">1</td><td class="num">1.22 / 1.8</td><td class="num">0.110</td><td class="num">0.911</td>
+              </tr>
+              <tr class="highlight-row">
+                <td><strong>(+P1, +P2) Shuffle + <code>TCP-Swarm v3</code></strong></td>
+                <td class="num"><strong>1,000</strong></td><td class="num"><strong>43</strong></td><td class="num"><strong>5 (11.6%)</strong></td><td class="num"><strong>2</strong></td><td class="num"><strong>1.46 / 2.0</strong></td><td class="num">0.332</td><td class="num">0.838</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- EXTERNAL VALIDATION: PYBOT + ABLATION + CHECK A -->
+        <div class="prose-col">
+          <h3>External Real-World Check: Do <code>(Co, Bu, V)</code> Predict Stalls Outside Our Simulator?</h3>
+          <p>
+            A critical reviewer should always ask: <em>did your metrics only work because you built the
+            simulator?</em> To test external validity, we evaluated <code>(Co, Bu, V)</code> on an
+            independent real-world trace of <strong>PyBot</strong> (203 active hours, 15,704 PRs, 49,322
+            reviews, 184,059 messages, up to ~1,000 concurrent bots) using strict
+            <strong>18-hour purged out-of-time forecasting</strong> (zero future leakage across train
+            and test splits!).
+          </p>
+        </div>
+
+        <figure class="fig-card">
+          <div class="fig-top">
+            <span>Figure 6 &middot; External PyBot Forecasting, Component Ablation &amp; Check A Validation</span>
+            <span class="badge badge-real">Real PyBot (203h) + Program A (v2.4)</span>
+          </div>
+          <div class="fig-media">
+            <img src="./assets/fig7_pybot_steering.png" alt="Panel a: PyBot 18h-purged OOT delta AUROC heatmap showing 12/18 positive lifts up to +0.27. Panel b: Qwen2.5 N=16 controller ablation comparing None, Cap=1, Anti-Jam, TCP-Swarm, No-Evict, AIMD Only. Panel c: Check A real wall-clock vs virtual-async DES equivalence." />
+          </div>
+          <figcaption>
+            <strong>External forecasting, causal ablations, and simulator fidelity.</strong>
+            <strong>(a)</strong> Adding <code>(Co, Bu, V)</code> to baseline activity counts wins
+            <strong>12 of 18</strong> purged out-of-time forecasting tasks on real <code>PyBot</code>,
+            with strong gains at the 3&ndash;6h operational horizon (<strong>+0.173 AUROC</strong> on
+            <code>merged_6h +6h</code> expanding; <strong>+0.269 AUROC</strong> on
+            <code>waste_12h +6h</code> expanding). Notice honestly that +12h merge forecasts drop
+            slightly (<code>&minus;0.03</code> to <code>&minus;0.13</code>), because 12 hours exceeds
+            the lifetime of most PR queues. <strong>(b)</strong> On <code>LedgerFlow N = 16</code>
+            (<code>Qwen2.5-Coder-14B</code>), full <code>TCP-Swarm</code> hits the highest merge yield
+            (<code>0.667</code>) and lowest contention (<code>Co = 1.24</code>), whereas stripping
+            eviction (<code>No-Evict</code>) drops merge rate to <code>0.225</code> and stripping
+            splitting (<code>AIMD Only</code>) lets <code>Bu</code> explode to <code>2.54</code>.
+            <strong>(c)</strong> Check A confirms virtual DES matches real wall-clock execution within
+            <code>1.2%</code> on <code>Co</code> and <code>1.7%</code> on <code>V</code>.
+          </figcaption>
+        </figure>
+
+        <!-- INTERACTIVE LAB #3: HEADLINE EXPERIMENT INSPECTOR -->
+        <div class="lab-card" id="lab-inspector">
+          <div class="lab-header">
+            <div>
+              <div class="lab-title">Interactive Lab 3: Side-by-Side Real-Run Inspector</div>
+              <p class="lab-sub">
+                <span class="badge badge-real">Real Logged Data</span>
+                &nbsp;Switch between our four headline empirical comparisons to inspect exact verified counts, gauges, and run IDs side by side.
+              </p>
+            </div>
+          </div>
+
+          <div class="btn-row" id="exp-tabs">
+            <button class="pill-btn active" data-exp="brooks">1. Brooks&rsquo;s Law (pydash 400t)</button>
+            <button class="pill-btn" data-exp="xover">2. 3-for-3 X-Crossover (N=8 &rarr; 32)</button>
+            <button class="pill-btn" data-exp="macro">3. N=1,000 2&times;2 Macro Rescue</button>
+            <button class="pill-btn" data-exp="mistune">4. Frontier Co &rarr; Bu Migration</button>
+          </div>
+
+          <div id="exp-view"></div>
+        </div>
+
+        <!-- HONEST BOUNDARIES & REVIEWER SCRUTINY BOX -->
+        <div class="prose-col">
+          <div class="callout warning">
+            <div class="callout-title">Honest Boundaries, Negative Findings &amp; Code Quirks (Reviewer Audit)</div>
+            <p>Good science reports where a method stops working just as clearly as where it shines:</p>
+            <ul>
+              <li><strong>The Laminar Tax (<code>petl N = 32</code>):</strong> When a swarm is <em>already</em> running cleanly in the laminar regime (<code>Co = 1.02</code>, <code>m = 1.00</code>, <code>70.0%</code> solved), activating closed-loop control imposes a tax! Our early global review-nudge dropped solves to <code>30.0%</code> (a review stampede); replacing it with <code>k = 2</code> quorum recovered +16.7 pp to <code>46.7%</code>, still below uncontrolled <code>70.0%</code>. <em>Takeaway:</em> keep controllers dormant when <code>Co &approx; 1</code> and <code>V &approx; 1</code>.</li>
+              <li><strong>Model Competence Floor &amp; Single-Seed Macro Runs:</strong> All <code>N = 128 &rarr; 1,000</code> monorepo runs used <code>Qwen3-Coder-30B-A3B</code> on <code>1</code> seed (<code>s101</code>). Because a 30B model solves only ~1&ndash;2% of frontier SWE bugs even solo, our macro solve gains (<code>0 &rarr; 2 / 127</code>) prove deadlock elimination and scaling mechanics rather than frontier accuracy. Also note that at <code>N = 1,000</code>, <code>TCP-v3</code> pushes <code>Bu</code> up to <code>0.332</code> (vs. <code>0.157</code>) as agents exchange review messages.</li>
+              <li><strong>Transparent Accounting &amp; Minor Logging Quirks:</strong> Our <code>559</code> clean episodes exclude <code>15</code> extra traces on disk (1 tainted calibration run, 6 quarantined pre-fix <code>v3</code> runs including a cross-day <code>pydash</code> date-test bug fixed in <code>v3.0.23</code>, and 8 smoke/partial <code>v2.4</code> traces). In raw SQLite logs, multi-tool turns record only <code>last_tool</code> in the <code>turns</code> table, and summary JSON <code>wall_time_s</code> includes final blind test grading while SQLite metadata excludes it.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           SECTION 6: HOW SWARMSCOPE CONNECTS TO 2025-2026 INDUSTRY SWARM RESEARCH
+      =================================================================== -->
+      <section class="chapter" id="landscape">
+        <div class="chapter-tag">Chapter 6 &middot; Field Synthesis</div>
+        <h2>How <code>SwarmScope</code> Maps Onto 2025&ndash;2026 Industry Swarm Research</h2>
+
+        <div class="prose-col">
+          <p>
+            Over 2025 and 2026, major AI labs published rich field reports on running multi-agent coding
+            and research fleets in production. Reading those reports through the lens of
+            <code>(M*, Co, Bu, V)</code> reveals that they are all observing different slices of the
+            <strong>same three physical bottlenecks</strong>:
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Lab / Study (2025&ndash;2026)</th>
+                <th>Key Empirical Observation</th>
+                <th>What They Measured</th>
+                <th>Direct Mapping to <code>SwarmScope</code></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Cursor</strong> [1]<br /><span style="font-size:12px; color:var(--ink-muted);">Scaling Long-Running Autonomous Coding</span></td>
+                <td>Flat peer-to-peer locking slowed hundreds of agents to 2&ndash;3 agents&rsquo; speed; dropping a single Integrator and moving to recursive Planner/Workers enabled 1M+ LoC Rust browser.</td>
+                <td>LoC written, build progress, human interventions.</td>
+                <td>Flat lock contention = <strong><code>Co &gg; 1</code></strong>; single Integrator collapse = <strong><code>Bu<sub>orch</sub> &gt; 1</code></strong> (our Fig. 3A X-crossover!).</td>
+              </tr>
+              <tr>
+                <td><strong>Anthropic</strong> [2, 3]<br /><span style="font-size:12px; color:var(--ink-muted);">Multi-Agent Research &amp; Scaling Agents</span></td>
+                <td>43,000 internal agents; large teams speed up parallel science cleanly, but unconstrained teams fell into &ldquo;protocol paperwork&rdquo; and procedural memo loops.</td>
+                <td><em>Team Scaling Factor</em> (speedup vs. team size), token volume (~15&times; chat).</td>
+                <td>High-<code>M*</code> science scales linearly (like our <code>petl</code>); procedural paperwork = runaway <strong><code>Bu</code></strong> (like our <code>mistune</code> migration!).</td>
+              </tr>
+              <tr>
+                <td><strong>Paradigm</strong> [4]<br /><span style="font-size:12px; color:var(--ink-muted);">Swarm Scaling Laws (nanoclimb)</span></td>
+                <td>Solo agents hit a $20 <em>Solo Lock-In Cliff</em>; wiping context in a 4-agent Relay ($400) beat a chatty 128-agent vanilla swarm ($3,481).</td>
+                <td>Score vs. dollar spend across Solo, Fleet, Swarm, Relay.</td>
+                <td>Chatty 128-agent failure = <strong><code>Bu</code></strong> context pollution + herding (<code>M<sub>obs</sub> &ll; M*</code>); Relays cut <code>Bu &rarr; 0</code>!</td>
+              </tr>
+              <tr>
+                <td><strong>Hugging Face</strong> [5]<br /><span style="font-size:12px; color:var(--ink-muted);">Scaling Swarms</span></td>
+                <td>Asked whether matched-token compute wins more from agent cooperation or independent Best-of-<em>K</em> trials up to ~1,000+ agents.</td>
+                <td>Matched-compute accuracy vs. Best-of-<em>K</em> baseline.</td>
+                <td>Directly parallels our Best-of-<em>K</em> controls (Fig. 1A) and iso-compute 400-turn Brooks&rsquo;s Law test (Fig. 3B).</td>
+              </tr>
+              <tr>
+                <td><strong>UC Berkeley MAST</strong> [6]<br /><span style="font-size:12px; color:var(--ink-muted);">Why Do Multi-Agent LLM Systems Fail?</span></td>
+                <td>Annotated 1,600+ traces into 14 failure modes across 3 buckets: Specification, Inter-Agent Misalignment, and Task Verification (41%&ndash;86% failure rates).</td>
+                <td>Post-hoc LLM-as-a-Judge failure taxonomy.</td>
+                <td><code>SwarmScope</code> provides the <em>online continuous-time precursor gauges</em>: Misalignment &harr; <code>(Co, Bu)</code>, Verification &harr; <code>V</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           SECTION 7: KEY TAKEAWAYS & GROUNDED BIBLIOGRAPHY
+      =================================================================== -->
+      <section class="chapter" id="takeaways">
+        <div class="chapter-tag">Chapter 7 &middot; Synthesis &amp; Sources</div>
+        <h2>Five Key Takeaways</h2>
+
+        <div class="prose-col">
+          <ol>
+            <li><strong>Repository geometry sets the speed limit first.</strong> Compute <code>M*</code> before scaling <code>N</code>. Modular codebases (<code>petl</code>, <code>M* = 19.6</code>) scale cleanly to 70% strict solves at <code>N = 32</code>; monoliths (<code>peewee</code>, <code>M* = 1.8</code>) saturate early no matter how clever the model is.</li>
+            <li><strong>Three orthogonal numbers diagnose live swarm health.</strong> <code>Co</code> catches file collisions (and bounds merge yield via <code>m &le; 1/Co</code>), <code>Bu</code> catches attention overload (including hidden orchestrator saturation via <code>max(p90, Bu<sub>orch</sub>)</code>), and <code>V</code> catches review/CI starvation before merge queues deadlock.</li>
+            <li><strong>Smarter models do not erase coupling &mdash; they migrate it.</strong> Frontier Haiku agents avoided file collisions on coupled <code>mistune_v3</code> (<code>Co &approx; 1.04</code>) only by flooding the message board (<code>Bu &rarr; 0.938</code>).</li>
+            <li><strong>Single-lead orchestrators face a predictable hub wall.</strong> They outperform peers at <code>N = 8</code> (<code>Bu<sub>orch</sub> &lt; 0.26</code>) and lose 3-for-3 at <code>N = 32</code> the moment <code>Bu<sub>orch</sub></code> crosses <code>~1.0</code>. Scaling further requires hierarchical sub-planners or decentralized peer lanes.</li>
+            <li><strong>At macro scale (<code>N = 1,000</code>), spatial symmetry breaking and closed-loop control are orthogonal.</strong> Reactive <code>TCP-Swarm v3</code> cannot undo a Turn-0 issue-board stampede on its own; combining zero-oracle backlog shuffling (Phase I) with closed-loop control (Phase II) cuts peak contention by <strong>96.2%</strong> (<code>52 &rarr; 2.0</code>), boosts realized spread 15.7&times; (<code>1.03 &rarr; 16.4</code>), and converts zero-merge deadlock into steady, regression-free merges.</li>
+          </ol>
+
+          <h3 id="bib" style="margin-top: 42px;">Grounded Bibliography</h3>
+          <ol class="bib-list">
+            <li>
+              <span class="bib-num">[1]</span>
+              <span><strong>Cursor Research (2026).</strong> <em>Scaling Long-Running Autonomous Coding.</em> Cursor Engineering Blog. <a href="https://cursor.com/blog/scaling-agents" target="_blank" rel="noopener">cursor.com/blog/scaling-agents</a></span>
+            </li>
+            <li>
+              <span class="bib-num">[2]</span>
+              <span><strong>Hadfield, J. et al. / Anthropic (2025).</strong> <em>How we built our multi-agent research system.</em> Anthropic Engineering. <a href="https://www.anthropic.com/research/multi-agent-research-system" target="_blank" rel="noopener">anthropic.com/research/multi-agent-research-system</a></span>
+            </li>
+            <li>
+              <span class="bib-num">[3]</span>
+              <span><strong>Anthropic Institute (2026).</strong> <em>Evidence from scaling agents at Anthropic.</em> Anthropic Technical Report. <a href="https://www.anthropic.com/institute/scaling-agents" target="_blank" rel="noopener">anthropic.com/institute/scaling-agents</a></span>
+            </li>
+            <li>
+              <span class="bib-num">[4]</span>
+              <span><strong>Robinson, D. &amp; San Martin, J. / Paradigm (2026).</strong> <em>Do AI Agent Swarms Work? Swarm Scaling Laws.</em> Paradigm Research. <a href="https://www.paradigm.xyz/writing/swarm-scaling-laws" target="_blank" rel="noopener">paradigm.xyz/writing/swarm-scaling-laws</a></span>
+            </li>
+            <li>
+              <span class="bib-num">[5]</span>
+              <span><strong>HuggingFaceSwarms (2026).</strong> <em>Scaling Swarms: Compute vs. Cooperation at Scale.</em> Hugging Face Spaces. <a href="https://huggingface.co/spaces/HuggingFaceSwarms/scaling-swarms" target="_blank" rel="noopener">huggingface.co/spaces/HuggingFaceSwarms/scaling-swarms</a></span>
+            </li>
+            <li>
+              <span class="bib-num">[6]</span>
+              <span><strong>Cemri, M., Pan, M. Z., Stoica, I. et al. (2025).</strong> <em>Why Do Multi-Agent LLM Systems Fail? (MAST).</em> UC Berkeley, arXiv:2503.13657. <a href="https://arxiv.org/abs/2503.13657" target="_blank" rel="noopener">arxiv.org/abs/2503.13657</a></span>
+            </li>
+            <li>
+              <span class="bib-num">[7]</span>
+              <span><strong>Leinster, T. &amp; Cobbold, C. A. (2012).</strong> <em>Measuring diversity: the importance of species similarity.</em> Ecology, 93(3), 477&ndash;489. <a href="https://doi.org/10.1890/10-2402.1" target="_blank" rel="noopener">doi.org/10.1890/10-2402.1</a></span>
+            </li>
+            <li>
+              <span class="bib-num">[8]</span>
+              <span><strong>Chandy, K. M. &amp; Misra, J. (1979).</strong> <em>Distributed Simulation: A Case Study in Design and Verification of Distributed Programs.</em> IEEE Transactions on Software Engineering, SE-5(5), 440&ndash;452. <a href="https://ieeexplore.ieee.org/document/1702653/" target="_blank" rel="noopener">ieeexplore.ieee.org/document/1702653</a></span>
+            </li>
+            <li>
+              <span class="bib-num">[9]</span>
+              <span><strong>Brooks, F. P. (1975).</strong> <em>The Mythical Man-Month: Essays on Software Engineering.</em> Addison-Wesley.</span>
+            </li>
+            <li>
+              <span class="bib-num">[10]</span>
+              <span><strong>Jacobson, V. (1988).</strong> <em>Congestion Avoidance and Control.</em> ACM SIGCOMM Computer Communication Review, 18(4), 314&ndash;329. <a href="https://doi.org/10.1145/52324.52356" target="_blank" rel="noopener">doi.org/10.1145/52324.52356</a></span>
+            </li>
+          </ol>
+
+          <footer>
+            All SwarmScope numbers, equations, and figures verified directly against repository commit
+            <code>99da702</code> (<code>src/swarmscope/metrics.py</code>, <code>control.py</code>,
+            <code>runtime.py</code>, <code>results_v3/analysis_all_v3.json</code>, and
+            <code>results_v24/paper1_summary.json</code>). Toy worked examples are explicitly labeled
+            separately from real logged data throughout.
+          </footer>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* -----------------------------------------------------------------------
+         1. READING PROGRESS BAR & SCROLL-SPY MINI-TOC
+      ----------------------------------------------------------------------- */
+      const progressBar = document.getElementById("progress-bar");
+      const tocLinks = Array.from(document.querySelectorAll("#toc-links a"));
+      const sections = tocLinks
+        .map((a) => document.querySelector(a.getAttribute("href")))
+        .filter(Boolean);
+
+      function updateScroll() {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const maxScroll = Math.max(
+          1,
+          document.documentElement.scrollHeight - window.innerHeight
+        );
+        progressBar.style.width = Math.min(100, (scrollTop / maxScroll) * 100) + "%";
+
+        let activeIdx = 0;
+        for (let i = 0; i < sections.length; i++) {
+          const rect = sections[i].getBoundingClientRect();
+          if (rect.top <= 140) activeIdx = i;
+        }
+        tocLinks.forEach((a, i) => a.classList.toggle("active", i === activeIdx));
+      }
+      window.addEventListener("scroll", updateScroll, { passive: true });
+      updateScroll();
+
+      /* -----------------------------------------------------------------------
+         2. INTERACTIVE SYMBOL-BY-SYMBOL EQUATION DECODERS
+      ----------------------------------------------------------------------- */
+      const DECODERS = {
+        // M* & M_obs
+        mstar_m: {
+          panel: "dec-mstar",
+          name: "M* — Architectural Parallelism Ceiling",
+          meta: "scalar in [1, K]",
+          body: "Effective number of conflict-free parallel coding lanes inherent in the repository's K gold bug patches (swesweep_adapter.py:L150). Equals K if all bugs touch disjoint files, and 1.0 if all bugs collide on one monolith file."
+        },
+        mstar_k: {
+          panel: "dec-mstar",
+          name: "K² — Squared Number of Gold Bug Patches",
+          meta: "K = total bugs in benchmark",
+          body: "Numerator of the Leinster-Cobbold effective diversity index with uniform weights p_i = 1/K across all K tasks. Squaring K ensures that when only the K diagonal entries of A are 1 (zero off-diagonal conflicts), M* = K² / K = K."
+        },
+        mstar_a: {
+          panel: "dec-mstar",
+          name: "A_ij — Pairwise File-Overlap Kernel",
+          meta: "binary matrix (K × K), symmetric",
+          body: "Equals 1 if gold patch i and gold patch j touch at least one shared file (F_i ∩ F_j ≠ ∅), and 0 otherwise, with diagonal A_ii = 1. Captures multi-file coupling that simple per-file counts miss."
+        },
+        mobs_m: {
+          panel: "dec-mstar",
+          name: "M_obs — Observed PR Module Spread",
+          meta: "scalar in [1, #files] (0 if 0 PRs)",
+          body: "Inverse Herfindahl-Hirschman (Simpson) index measuring how many effective files the swarm ACTUALLY distributed its opened PRs across (metrics.py:L29). Comparing M_obs against M* immediately quantifies herding."
+        },
+        mobs_p: {
+          panel: "dec-mstar",
+          name: "p_f² — Squared Share of PR Edits on File f",
+          meta: "p_f in [0, 1], Σ p_f = 1",
+          body: "Fraction of total PR diff weight landing on file f. If 98% of PRs hit a single file (p_1 = 0.98), then Σ p_f² ≈ 0.96 and M_obs ≈ 1.04 — even if 50 other files exist in the repo."
+        },
+
+        // Co(t)
+        co_co: {
+          panel: "dec-co",
+          name: "Co(t) — Active Contention Ratio",
+          meta: "range [1, WIP] when active; 0 idle",
+          body: "Measures the average number of concurrently open PRs competing for the same file lane at time t. Equals 1.0 when all open PRs touch disjoint files; climbs toward WIP during pile-ups. Averaged over active windows (WIP > 0) so idle periods never mask collision bursts."
+        },
+        co_wip: {
+          panel: "dec-co",
+          name: "WIP(t) = |W(t)| — Active Work-in-Progress PRs",
+          meta: "integer ≥ 0",
+          body: "Count of currently open, unmerged, unclosed PRs sitting in the forge at virtual timestamp t."
+        },
+        co_meff: {
+          panel: "dec-co",
+          name: "M_eff^active(t) — Active Effective Parallelism",
+          meta: "range [1, WIP]",
+          body: "Leinster-Cobbold effective lane count computed specifically over the currently open PR set W(t): WIP² / Σ_{p,q ∈ W(t)} A_pq (metrics.py:L97). Uses an inverted file index so evaluating it costs O(Σ d_u²) instead of dense O(WIP²)."
+        },
+        co_a: {
+          panel: "dec-co",
+          name: "A_pq — Active PR Conflict Indicator",
+          meta: "binary matrix (WIP × WIP)",
+          body: "Equals 1 if open PR p and open PR q edit at least one overlapping file path (and 1 when p = q), else 0. Monotonically non-decreasing if a PR expands its diff to extra files."
+        },
+        co_dbar: {
+          panel: "dec-co",
+          name: "d̄_conflict(t) — Mean Conflict Degree per Open PR",
+          meta: "range [0, WIP − 1]",
+          body: "Average number of OTHER currently open PRs that share a file with a typical open PR. Because Co(t) = 1 + d̄_conflict(t), Co = 2.0 literally means 'every open PR is currently colliding with 1 other open PR on average.'"
+        },
+
+        // Bu(t)
+        bu_a: {
+          panel: "dec-bu",
+          name: "Bu_a(t) — Per-Agent Attention Load",
+          meta: "range [0, ∞); > 1.0 = overflow",
+          body: "Dimensionless ratio of unread incoming coordination tokens waiting for agent a to its per-turn inbox budget. Values above 1.0 mean incoming messages exceed the context budget and are dropped/truncated."
+        },
+        bu_l: {
+          panel: "dec-bu",
+          name: "L_a(t) — Unread Incoming Coordination Tokens",
+          meta: "non-negative token count",
+          body: "Total tokens in unread board broadcasts, review notifications, and direct messages queued for agent a at timestamp t (estimated deterministically at ~3.5 UTF-8 bytes/token)."
+        },
+        bu_b: {
+          panel: "dec-bu",
+          name: "B_a — Per-Turn Inbox Token Budget",
+          meta: "constant 1,500 tokens",
+          body: "Hard context allocation reserved for coordination messages on each agent turn. Bounding B_a mirrors real production harnesses where chat history must not crowd out source code and test tracebacks."
+        },
+        bu_ctrl: {
+          panel: "dec-bu",
+          name: "Bu_control(t) — System Bureaucracy Gauge",
+          meta: "range [0, ∞)",
+          body: "The headline bureaucracy signal read by TCP-Swarm (metrics.py:L219). Taking max(Bu_peer_p90, Bu_orch) guarantees that a single drowning orchestrator is never averaged away by 31 quiet worker agents."
+        },
+        bu_p90: {
+          panel: "dec-bu",
+          name: "Bu_peer,p90 — 90th-Percentile Peer Load",
+          meta: "over non-orchestrator workers",
+          body: "Captures tail inbox pressure among peer workers in decentralized or sharded channel topologies without over-reacting to a single outlier turn."
+        },
+        bu_orch: {
+          panel: "dec-bu",
+          name: "Bu_orch — Orchestrator Hub Load",
+          meta: "lead coordinator only (None in dec)",
+          body: "Tracks inbox saturation of the lead planner/coordinator. Across peewee, pydash, and petl, crossing Bu_orch_peak ≈ 0.92–1.51 at N = 32 predicted all three X-shaped governance collapses."
+        },
+
+        // V(t)
+        v_v: {
+          panel: "dec-v",
+          name: "V(t) — Verification Balance",
+          meta: "range (0, ∞); 1.0 = steady state",
+          body: "Laplace-smoothed ratio of recent verification credit rate to recent PR proposal rate (metrics.py:L160-182). Healthy steady state sits near 1.0; values below 0.80 indicate reviewers and CI are falling behind incoming PRs."
+        },
+        v_lver: {
+          panel: "dec-v",
+          name: "Λ_ver(t) — Exponentially Weighted Verification Rate",
+          meta: "non-negative scalar",
+          body: "Sum of verification gate credits c_j weighted by exp(-(t - t_j) / τ_V) over all verification completions up to time t. Stage-2 integration CI awards 0.0 so a single PR is never double-counted."
+        },
+        v_lprop: {
+          panel: "dec-v",
+          name: "Λ_prop(t) — Exponentially Weighted Proposal Rate",
+          meta: "non-negative scalar",
+          body: "Sum of exp(-(t - t_i) / τ_V) over all PR open events up to time t. Spikes immediately whenever many agents open PRs in a burst."
+        },
+        v_alpha: {
+          panel: "dec-v",
+          name: "α_V — Cold-Start Laplace Smoothing Prior",
+          meta: "constant 2.0",
+          body: "Prevents division-by-zero when no PRs have opened yet (yielding V = 2.0/2.0 = 1.0 at t = 0) and prevents a single PR from violently swinging the gauge during early warm-up."
+        },
+        v_credit: {
+          panel: "dec-v",
+          name: "c_j — Gate Completion Credit",
+          meta: "1.0 on CI fail; 1/(1+R) on CI pass or review",
+          body: "With R = 1 required review, Base CI pass awards 0.5 and a distinct non-author review awards 0.5 (summing to 1.0 per fully vetted PR). Base CI fail immediately awards 1.0 because the PR exits the queue without needing a reviewer."
+        },
+        v_tau: {
+          panel: "dec-v",
+          name: "τ_V — Exponential Memory Window",
+          meta: "constant 45.0 virtual seconds",
+          body: "Decay constant controlling how quickly past PR opens and reviews fade out. 45 virtual seconds spans roughly 2–4 typical agent turns, giving responsive yet smooth backpressure signals."
+        }
+      };
+
+      document.querySelectorAll(".sym[data-dec]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-dec");
+          const info = DECODERS[key];
+          if (!info) return;
+          const card = btn.closest(".eq-card");
+          card.querySelectorAll(".sym").forEach((s) => s.classList.remove("active"));
+          btn.classList.add("active");
+          const panel = document.getElementById(info.panel);
+          panel.innerHTML =
+            '<div class="dec-name">' +
+            info.name +
+            ' <span class="dec-meta">' +
+            info.meta +
+            "</span></div>" +
+            info.body;
+        });
+      });
+
+      /* -----------------------------------------------------------------------
+         3. INTERACTIVE LAB 1: 4x4 CONFLICT MATRIX FOR M*
+      ----------------------------------------------------------------------- */
+      const MAT_PRESETS = {
+        modular: {
+          desc: "<strong>Modular Repo (like petl):</strong> All 4 bugs live in completely separate files. Off-diagonal entries are all 0, giving maximum parallelism <code>M* = 4.00</code>.",
+          mat: [
+            [1, 0, 0, 0],
+            [0, 1, 0, 0],
+            [0, 0, 1, 0],
+            [0, 0, 0, 1]
+          ]
+        },
+        pairs: {
+          desc: "<strong>Two Coupled Modules:</strong> Bugs 1&ndash;2 share <code>parser.py</code> and Bugs 3&ndash;4 share <code>render.py</code>. Despite 4 bugs, there are only <code>M* = 2.00</code> conflict-free lanes.",
+          mat: [
+            [1, 1, 0, 0],
+            [1, 1, 0, 0],
+            [0, 0, 1, 1],
+            [0, 0, 1, 1]
+          ]
+        },
+        hub: {
+          desc: "<strong>Hub-and-Spoke (like pydash / peewee):</strong> Bugs 1, 2, and 3 all collide on <code>core.py</code> while Bug 4 sits alone in <code>utils.py</code>. Effective ceiling drops to <code>M* = 16 / 10 = 1.60</code>.",
+          mat: [
+            [1, 1, 1, 0],
+            [1, 1, 1, 0],
+            [1, 1, 1, 0],
+            [0, 0, 0, 1]
+          ]
+        },
+        monolith: {
+          desc: "<strong>Pure Monolith:</strong> All 4 bugs edit the exact same file. Every cell is 1, collapsing parallelism to <code>M* = 16 / 16 = 1.00</code> — only 1 agent can merge cleanly at a time.",
+          mat: [
+            [1, 1, 1, 1],
+            [1, 1, 1, 1],
+            [1, 1, 1, 1],
+            [1, 1, 1, 1]
+          ]
+        }
+      };
+
+      let curMat = MAT_PRESETS.modular.mat.map((r) => r.slice());
+      let curMatNote = MAT_PRESETS.modular.desc;
+      const matGrid = document.getElementById("mat-grid");
+
+      function renderMatrix() {
+        const labels = ["B1", "B2", "B3", "B4"];
+        let html = '<div class="mat-head">A</div>';
+        labels.forEach((l) => {
+          html += '<div class="mat-head">' + l + "</div>";
+        });
+        let sum = 0;
+        for (let i = 0; i < 4; i++) {
+          html += '<div class="mat-head">' + labels[i] + "</div>";
+          for (let j = 0; j < 4; j++) {
+            const v = curMat[i][j];
+            sum += v;
+            const cls = i === j ? "diag" : v === 1 ? "one" : "zero";
+            html +=
+              '<div class="mat-cell ' +
+              cls +
+              '" data-i="' +
+              i +
+              '" data-j="' +
+              j +
+              '" title="' +
+              (i === j ? "Diagonal is always 1" : "Click to toggle file overlap between B" + (i + 1) + " and B" + (j + 1)) +
+              '">' +
+              v +
+              "</div>";
+          }
+        }
+        matGrid.innerHTML = html;
+
+        const mstar = 16 / sum;
+        const co = 4 / mstar;
+        document.getElementById("mat-sum").textContent = String(sum);
+        const mEl = document.getElementById("mat-mstar");
+        mEl.textContent = mstar.toFixed(2);
+        mEl.style.color = mstar >= 2.5 ? "var(--teal)" : mstar >= 1.5 ? "var(--amber)" : "var(--rose)";
+        const cEl = document.getElementById("mat-co");
+        cEl.textContent = co.toFixed(2);
+        cEl.style.color = co <= 1.2 ? "var(--teal)" : co <= 2.2 ? "var(--amber)" : "var(--rose)";
+        document.getElementById("mat-explain").innerHTML = curMatNote;
+
+        matGrid.querySelectorAll(".mat-cell:not(.diag)").forEach((cell) => {
+          cell.addEventListener("click", () => {
+            const i = Number(cell.getAttribute("data-i"));
+            const j = Number(cell.getAttribute("data-j"));
+            const next = curMat[i][j] === 1 ? 0 : 1;
+            curMat[i][j] = next;
+            curMat[j][i] = next;
+            curMatNote =
+              "<strong>Custom Overlap Matrix:</strong> You toggled conflict between <code>B" +
+              (i + 1) +
+              "</code> and <code>B" +
+              (j + 1) +
+              "</code>. Notice how even one extra shared file immediately lowers <code>M*</code> and raises contention <code>Co</code>.";
+            document.querySelectorAll("#mat-presets .pill-btn").forEach((b) => b.classList.remove("active"));
+            renderMatrix();
+          });
+        });
+      }
+
+      document.querySelectorAll("#mat-presets .pill-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = MAT_PRESETS[btn.getAttribute("data-preset")];
+          if (!p) return;
+          curMat = p.mat.map((r) => r.slice());
+          curMatNote = p.desc;
+          document.querySelectorAll("#mat-presets .pill-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderMatrix();
+        });
+      });
+      renderMatrix();
+
+      /* -----------------------------------------------------------------------
+         4. INTERACTIVE LAB 2: LIVE THREE-GAUGE DIAGNOSTICS SANDBOX
+      ----------------------------------------------------------------------- */
+      const slWip = document.getElementById("sl-wip");
+      const slMeff = document.getElementById("sl-meff");
+      const slInbox = document.getElementById("sl-inbox");
+      const slVrat = document.getElementById("sl-vrat");
+
+      const GAUGE_PRESETS = {
+        laminar: { wip: 8, meff: 7.8, inbox: 630, vrat: 103 },
+        orch: { wip: 14, meff: 7.8, inbox: 2270, vrat: 80 },
+        stampede: { wip: 52, meff: 1.0, inbox: 200, vrat: 91 },
+        rescued: { wip: 18, meff: 12.4, inbox: 500, vrat: 84 }
+      };
+
+      function updateGauges() {
+        const wip = Number(slWip.value);
+        // Active effective lanes cannot physically exceed open WIP
+        const meff = Math.min(wip, Number(slMeff.value));
+        const inbox = Number(slInbox.value);
+        const vrat = Number(slVrat.value) / 100;
+
+        const co = wip / Math.max(meff, 1e-6);
+        const bu = inbox / 1500;
+        const lamProp = Math.max(1, wip * 0.5);
+        const lamVer = lamProp * vrat;
+        const v = (lamVer + 2.0) / (lamProp + 2.0);
+
+        document.getElementById("val-wip").textContent = String(wip);
+        document.getElementById("val-meff").textContent = meff.toFixed(1) + (Number(slMeff.value) > wip ? " (capped at WIP)" : "");
+        document.getElementById("val-inbox").textContent = inbox + " tok";
+        document.getElementById("val-vrat").textContent = lamVer.toFixed(1) + " / " + lamProp.toFixed(1);
+
+        // Co gauge
+        const outCo = document.getElementById("out-co");
+        const barCo = document.getElementById("bar-co");
+        const noteCo = document.getElementById("note-co");
+        outCo.textContent = co.toFixed(2);
+        barCo.style.width = Math.min(100, (co / 10) * 100) + "%";
+        const coCol = co < 1.35 ? "var(--teal)" : co < 1.8 ? "var(--amber)" : "var(--rose)";
+        outCo.style.color = coCol;
+        barCo.style.background = coCol;
+        noteCo.textContent = "1/Co merge envelope = " + Math.round((1 / co) * 100) + "%";
+
+        // Bu gauge
+        const outBu = document.getElementById("out-bu");
+        const barBu = document.getElementById("bar-bu");
+        const noteBu = document.getElementById("note-bu");
+        outBu.textContent = bu.toFixed(2);
+        barBu.style.width = Math.min(100, (bu / 1.6) * 100) + "%";
+        const buCol = bu < 0.65 ? "var(--teal)" : bu < 1.0 ? "var(--amber)" : "var(--rose)";
+        outBu.style.color = buCol;
+        barBu.style.background = buCol;
+        noteBu.textContent = bu >= 1.0 ? "INBOX OVERFLOW (messages dropped!)" : bu >= 0.65 ? "Split threshold reached (≥ 0.65)" : "Healthy (< 0.65)";
+
+        // V gauge
+        const outV = document.getElementById("out-v");
+        const barV = document.getElementById("bar-v");
+        const noteV = document.getElementById("note-v");
+        outV.textContent = v.toFixed(2);
+        barV.style.width = Math.min(100, (v / 1.25) * 100) + "%";
+        const vCol = v >= 0.85 ? "var(--teal)" : v >= 0.65 ? "var(--amber)" : "var(--rose)";
+        outV.style.color = vCol;
+        barV.style.background = vCol;
+        noteV.textContent = v < 0.8 ? "Verification starved (< 0.80)" : v > 1.02 ? "Draining backlog (> 1.0)" : "Balanced (≈ 1.0)";
+
+        // Regime diagnosis
+        const diag = document.getElementById("out-diag");
+        const alarms = [];
+        if (co >= 1.8) alarms.push("<strong>File Contention Jam (Co = " + co.toFixed(1) + "):</strong> Engage Phase I backlog dispersion + AIMD WIP cap + soft file leases.");
+        else if (co >= 1.35) alarms.push("<strong>Moderate Contention:</strong> Activate soft locus leases to steer new edits away from hot files.");
+        if (bu >= 1.0) alarms.push("<strong>Attention Overflow (Bu = " + bu.toFixed(2) + "):</strong> Split broadcast channels immediately or replace single lead orchestrator with decentralized/sharded lanes.");
+        else if (bu >= 0.65) alarms.push("<strong>Elevated Chatter (Bu = " + bu.toFixed(2) + "):</strong> Split #general into module-prefix channels.");
+        if (v < 0.8) alarms.push("<strong>Verification Starvation (V = " + v.toFixed(2) + "):</strong> Issue targeted k=2 quorum review nudges so CI/review drains the open PR queue.");
+
+        if (alarms.length === 0) {
+          diag.style.background = "var(--surface-teal)";
+          diag.style.borderColor = "#99F6E4";
+          diag.innerHTML = "<strong style='color:var(--teal);'>Diagnosis: Laminar Regime.</strong> All three gauges are healthy. Keep closed-loop actuators dormant to avoid the laminar tax we observed on <code>petl N=32</code>.";
+        } else {
+          diag.style.background = co >= 5 || bu >= 1.0 ? "var(--surface-rose)" : "var(--surface-amber)";
+          diag.style.borderColor = co >= 5 || bu >= 1.0 ? "#FCA5A5" : "#FCD34D";
+          diag.innerHTML = alarms.join("<br />");
+        }
+      }
+
+      [slWip, slMeff, slInbox, slVrat].forEach((el) => {
+        el.addEventListener("input", () => {
+          document.querySelectorAll("#gauge-presets .pill-btn").forEach((b) => b.classList.remove("active"));
+          updateGauges();
+        });
+      });
+
+      document.querySelectorAll("#gauge-presets .pill-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const g = GAUGE_PRESETS[btn.getAttribute("data-gp")];
+          if (!g) return;
+          slWip.value = g.wip;
+          slMeff.value = g.meff;
+          slInbox.value = g.inbox;
+          slVrat.value = g.vrat;
+          document.querySelectorAll("#gauge-presets .pill-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          updateGauges();
+        });
+      });
+      updateGauges();
+
+      /* -----------------------------------------------------------------------
+         5. INTERACTIVE LAB 3: SIDE-BY-SIDE REAL-RUN EXPERIMENT INSPECTOR
+      ----------------------------------------------------------------------- */
+      const EXP_DATA = {
+        brooks: {
+          question: "At a fixed total budget of 400 turns (~5.3M tokens), does doubling claude-haiku-5-5 from N=16 to N=32 help or hurt?",
+          rows: [
+            { label: "N = 16 decentralized (none, s101)", metricLabel: "51.7% (15/29 bugs)", pct: 51.7, color: "var(--teal)", sub: "m = 0.882 (15/17 PRs) · Co = 1.25 · Bu = 0.200 · 5.71M tok · run: fr_pydash_dec_n16_none_s101" },
+            { label: "N = 32 decentralized (none, 2-seed mean)", metricLabel: "15.5% (4.5/29 bugs)", pct: 15.5, color: "var(--rose)", sub: "m = 0.392 (9/23 PRs) · Co = 1.73 · Bu = 0.371 · 5.27M tok · runs: s101 (4/29) & s102 (5/29)" },
+            { label: "N = 32 decentralized (TCP-Swarm v3, 2-seed mean)", metricLabel: "19.0% (5.5/29 bugs)", pct: 19.0, color: "var(--blue)", sub: "m = 0.625 (12/20 PRs, +55% rel) · Co = 1.83 · Bu = 0.353 · 5.19M tok · runs: s101 (6/29) & s102 (5/29)" }
+          ],
+          note: "Takeaway: Doubling agents at fixed turns cuts per-agent horizon in half (25 → 12.5 turns) and drops strict solves −70%. TCP-Swarm v3 rescues merge efficiency (+55% relative) but cannot create extra per-agent thinking turns out of thin air."
+        },
+        xover: {
+          question: "When does a single-lead orchestrator beat flat peers — and exactly when does it buckle across peewee, pydash, and petl?",
+          rows: [
+            { label: "petl N=8 Orchestrator vs. Peers", metricLabel: "40.0% vs 23.3%", pct: 40.0, color: "var(--teal)", sub: "Orch wins cleanly while Bu_orch_peak = 0.158 (< 1.0) · 12/30 vs 7/30 bugs solved" },
+            { label: "petl N=32 Peers vs. Orchestrator", metricLabel: "70.0% vs 50.0%", pct: 70.0, color: "var(--blue)", sub: "Crossover! Bu_orch_peak hits 1.06 (overflow) · Orch merge rate falls to 0.640 vs Peers 1.000" },
+            { label: "pydash N=32 Peers vs. Orchestrator", metricLabel: "55.2% vs 20.7%", pct: 55.2, color: "var(--blue)", sub: "Crossover! Bu_orch_peak hits 1.51 (severe overflow) · Orch merge rate collapses to 0.333 (5/15)" },
+            { label: "peewee N=32 Peers vs. Orchestrator", metricLabel: "34.6% vs 23.1%", pct: 34.6, color: "var(--blue)", sub: "Crossover! Bu_orch_peak hits 0.92 · Orch Co spikes to 4.14 vs Peers 1.91 (9/26 vs 6/26)" }
+          ],
+          note: "Takeaway: 3-for-3 crossover across all three repos. Single-lead orchestration works while Bu_orch_peak < 0.3 and collapses once Bu_orch_peak approaches 1.0."
+        },
+        macro: {
+          question: "At N = 1,000 live agents on Monorepo-Active5 (127 bugs, M* = 23.3), what happens across all four cells of the Phase I × Phase II factorial?",
+          rows: [
+            { label: "(−P1, −P2) Uncontrolled none", metricLabel: "M_obs = 1.03 · 0 merges", pct: 4.4, color: "var(--rose)", sub: "Co_peak = 52.0 · 0/154 merges · 0/127 solved · 180.5M tok · run: q3c30_monorepo_active5_dec_n1000_none_s101" },
+            { label: "(−P1, +P2) Reactive TCP-v3 alone", metricLabel: "M_obs = 1.04 · 0 merges", pct: 4.5, color: "var(--amber)", sub: "Co_peak = 31.1 · 0/113 merges · 0/127 solved · 179.7M tok · run: q3c30_monorepo_active5_dec_n1000_tcpv3_s101" },
+            { label: "(+P1, −P2) Phase I Shuffle alone", metricLabel: "M_obs = 13.8 · 3 merges", pct: 59.3, color: "var(--blue)", sub: "Co_peak = 2.1 · 3/45 merges (6.7%) · 2/127 solved · 185.7M tok · run: q3c30_monorepo_active5_dec_n1000_p1none_s101" },
+            { label: "(+P1, +P2) Phase I + TCP-Swarm v3", metricLabel: "M_obs = 16.4 · 5 merges", pct: 70.4, color: "var(--teal)", sub: "Co_peak = 2.0 (−96.2%) · 5/43 merges (11.6%, +73%) · 2/127 solved · 0/11,740 regressions · 188.1M tok" }
+          ],
+          note: "Bar width shows realized module spread M_obs as % of the architectural ceiling M* = 23.27. Reactive control alone cannot undo Turn-0 herding; Phase I + Phase II reaches 70.4% of M*."
+        },
+        mistune: {
+          question: "On coupled mistune_v3 (v2.4), do frontier claude-haiku-5-5 agents escape coupling when scaling N = 2 → 4 → 8?",
+          rows: [
+            { label: "Coupled mistune N = 2 (Haiku 5.5)", metricLabel: "Bu = 0.073 · Co = 1.00", pct: 7.3, color: "var(--teal)", sub: "3.0 / 8 bugs solved · V = 0.962" },
+            { label: "Coupled mistune N = 4 (Haiku 5.5)", metricLabel: "Bu = 0.324 · Co = 1.00", pct: 32.4, color: "var(--amber)", sub: "3.0 / 8 bugs solved · V = 0.975 · agents negotiate on board to prevent file conflicts" },
+            { label: "Coupled mistune N = 8 (Haiku 5.5)", metricLabel: "Bu = 0.938 · Co = 1.04", pct: 93.8, color: "var(--rose)", sub: "4.0 / 8 bugs solved · V = 0.943 · inbox nearly overflows (13× Bu surge!)" },
+            { label: "Modular mistune N = 8 (Haiku 5.5)", metricLabel: "Bu = 0.190 · Co = 1.00", pct: 19.0, color: "var(--blue)", sub: "7.5 / 8 bugs solved · V = 0.954 · low chatter, nearly 2× solve rate!" }
+          ],
+          note: "Bar width shows Bureaucracy Bu relative to inbox overflow (1.0). Frontier intelligence converts raw file collisions (Co) into heavy chat coordination overhead (Bu)."
+        }
+      };
+
+      const expView = document.getElementById("exp-view");
+      function renderExp(key) {
+        const d = EXP_DATA[key];
+        if (!d) return;
+        let html =
+          '<p style="font-size:14.5px; color:var(--ink); font-weight:600; margin:0 0 16px 0; max-width:none;">' +
+          d.question +
+          "</p><div style='display:flex; flex-direction:column; gap:14px;'>";
+        d.rows.forEach((r) => {
+          html +=
+            '<div style="background:var(--paper); border:1px solid var(--border); border-radius:8px; padding:12px 15px;">' +
+            '<div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:13.5px; font-weight:600; color:var(--ink); margin-bottom:6px;">' +
+            "<span>" + r.label + "</span>" +
+            '<span style="font-family:var(--font-mono); color:' + r.color + ';">' + r.metricLabel + "</span>" +
+            "</div>" +
+            '<div style="height:8px; background:#E5E7EB; border-radius:999px; overflow:hidden; margin-bottom:6px;">' +
+            '<div style="height:100%; width:' + Math.min(100, Math.max(2, r.pct)) + '%; background:' + r.color + '; border-radius:999px;"></div>' +
+            "</div>" +
+            '<div style="font-size:12.5px; color:var(--ink-muted); font-family:var(--font-mono);">' + r.sub + "</div>" +
+            "</div>";
+        });
+        html +=
+          '</div><div style="margin-top:14px; font-size:13.5px; color:var(--ink-soft); background:var(--surface-tint); padding:11px 14px; border-radius:8px;">' +
+          d.note +
+          "</div>";
+        expView.innerHTML = html;
+      }
+
+      document.querySelectorAll("#exp-tabs .pill-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#exp-tabs .pill-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderExp(btn.getAttribute("data-exp"));
+        });
+      });
+      renderExp("brooks");
+    })();
+  </script>
+</body>
+</html>
